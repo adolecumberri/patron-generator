@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+</head>
+<style>
+    * {
+        margin: 0;
+        padding: 0;
+        overflow: hidden;
+        background-color: rgb(72, 12, 12);
+    }
+
+    #canvas {
+        width: 80vh;
+        height: 80vh;
+        background-color: beige;
+        /* image-rendering: pixelated; */
+    }
+
+    body {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+    }
+
+    #container {
+        position: relative;
+    }
+
+    .span {
+        background-color: blanchedalmond;
+        position: absolute;
+        top: 0;
+
+    }
+
+    #c-width {
+        left: 0;
+    }
+
+    #c-height {
+        right: 0;
+    }
+</style>
+
+<body>
+    <div id="container">
+        <canvas id="canvas">
+        </canvas>
+        <span id="c-width" class="span">a</span>
+        <span id="c-height" class="span">b</span>
+
+    </div>
+
+</body>
+<script src="./patron.js">
+
+</script>
+
+</html>
