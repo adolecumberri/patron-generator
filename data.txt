@@ -1,0 +1,10 @@
+
+// ROUND:
+
+- la longitud de la linea tiene que tener la mitad de un punto de mas
+strokeWeight/2
+
+//squared:
+width="${strokeWeight * numberOfDots}"
+//round:
+width="${strokeWeight * numberOfDots + strokeWeight/2}"

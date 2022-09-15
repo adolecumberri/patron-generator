@@ -1,25 +1,37 @@
 
-let originalOneProb = 0.15
+// let originalOneProb = 0.15
+// let probOne = originalOneProb
+// let probZero = 0.85
+// let minZeros = 3
+// let strokeWeight = 8
+// let lineGap = strokeWeight
+// let lineColor = '#f8a100'
+// let lineWeight = strokeWeight
+// let numberOfDots = 60
+// let numberOfLines = 10
+// //px en Y desplazados
+// let lineY = lineWeight / 2;
+// let lineX = lineWeight / 2;
+// let line = []
+// let lastLine; //las line used
+// let lines = [] //all lines
+
+let originalOneProb = 0.5
 let probOne = originalOneProb
-let probZero = 0.85
-
+let probZero = 0.5
 let minZeros = 3
-
-let strokeWeight = 8
+let strokeWeight = 20
 let lineGap = strokeWeight
 let lineColor = '#f8a100'
 let lineWeight = strokeWeight
-let numberOfDots = 60
-let numberOfLines = 10
+let numberOfDots = 10
+let numberOfLines = 3
 //px en Y desplazados
-let lineY = lineWeight / 2;
-let lineX = 0;
+let lineY = strokeWeight /2;
+let lineX = strokeWeight /2;
 let line = []
-
 let lastLine; //las line used
-
 let lines = [] //all lines
-
 
 let getProb = (max, min = 0) => Math.random() * max + min
 
@@ -36,7 +48,7 @@ let createLine = () => {
 }
 
 let createSVGPatron = () => {
-    createLine()
+    // createLine()
 
     let oldValue = line[0]
     let newValue = line[1]
@@ -44,7 +56,7 @@ let createSVGPatron = () => {
     let solution = [strokeWeight]
     let currentIndex = 1
 
-    //EMPIEZA EN 1
+    //EMPIEZA EN 0(pintar)
     for (let i = currentIndex; i < line.length; i++) {
         newValue = line[i]
 
@@ -60,12 +72,83 @@ let createSVGPatron = () => {
     return solution
 }
 
-let createSVGLine = (patron) => {
+let createRoundSVGPatron = () => {
+    // createLine()
+
+    let oldValue = line[0] //siempre es 1
+    let newValue = line[1]
+
+    let solution = [strokeWeight]
+    let currentIndex = 1
+
+    //EMPIEZA EN 0(pintar)
+    for (let i = currentIndex; i < line.length; i++) {
+        newValue = line[i]
+
+        if (newValue === oldValue) {
+            solution[currentIndex - 1] += strokeWeight //strokeWeight es el width 
+        } else {
+            oldValue = newValue
+            currentIndex++
+            solution.push(strokeWeight)
+        }
+    }
+
+    return solution
+}
+
+let createRoundSVGLine = (patron, i) => {
+
     let strokeDasharray = ''
 
     patron.forEach((value, i) => {
         strokeDasharray += `${value}${i === patron.length - 1 ? '' : ' '}`
     })
+
+    let round = i % 2 ? 'square' : 'round'
+
+    console.log({ line, patron, strokeDasharray })
+    let newSvg = `<line 
+                x1="${lineX}" 
+                y1="${lineY}" 
+                x2="${strokeWeight * numberOfDots}" 
+                y2="${lineY}" 
+                stroke="${lineColor}"
+                stroke-width="${lineWeight}px"
+                stroke-dasharray="${strokeDasharray}"
+                stroke-linecap=${round}
+            />`
+
+    lineY += lineWeight + lineGap
+    // finalSVG += newSvg
+    return newSvg
+}
+
+let createSVGLine = (patron) => {
+//props backup
+
+//     let originalOneProb = 0.15
+// let probOne = originalOneProb
+// let probZero = 0.85
+// let minZeros = 3
+// let strokeWeight = 8
+// let lineGap = strokeWeight
+// let lineColor = '#f8a100'
+// let lineWeight = strokeWeight
+// let numberOfDots = 60
+// let numberOfLines = 10
+// //px en Y desplazados
+// let lineY = lineWeight / 2;
+// let lineX = lineWeight / 2;
+// let line = []
+// let lastLine; //las line used
+// let lines = [] //all lines
+    let strokeDasharray = ''
+
+    patron.forEach((value, i) => {
+        strokeDasharray += `${value}${i === patron.length - 1 ? '' : ' '}`
+    })
+
 
     let newSvg = `<line 
                 x1="${lineX}" 
@@ -75,6 +158,7 @@ let createSVGLine = (patron) => {
                 stroke="${lineColor}"
                 stroke-width="${lineWeight}px"
                 stroke-dasharray="${strokeDasharray}"
+                stroke-linecap="butt"
             />`
 
     lineY += lineWeight + lineGap
@@ -91,67 +175,62 @@ let controlLine = () => {
         //rule 1: if 1(void) there is in the i,i-1 and i+1 a 0(dot)
         if (v === 1) {
             newLinePredefinition[i] = 0;
-            if(i - 1 >= 0 && newLinePredefinition[i - 1] === undefined) {
+            if (i - 1 >= 0 && newLinePredefinition[i - 1] === undefined) {
                 newLinePredefinition[i - 1] = 0;
                 count++;
             }
-            if(i + 1 < lastLine.length && newLinePredefinition[i + 1] === undefined) {
+            if (i + 1 < lastLine.length && newLinePredefinition[i + 1] === undefined) {
                 newLinePredefinition[i + 1] = 0;
                 count++;
-            } 
+            }
             //Strong paint -- can be removed.
-            if(i - 2 >= 0 && newLinePredefinition[i - 2] === undefined) {
+            if (i - 2 >= 0 && newLinePredefinition[i - 2] === undefined) {
                 newLinePredefinition[i - 2] = 0;
                 count++;
-            } 
-            if(i + 2 < lastLine.length && newLinePredefinition[i + 2] === undefined){
-                newLinePredefinition[i + 2] = 0; 
+            }
+            if (i + 2 < lastLine.length && newLinePredefinition[i + 2] === undefined) {
+                newLinePredefinition[i + 2] = 0;
                 count++;
             }
 
-            // console.log(`at position ${i} line has a 1(${line[i]}. Now newLinePrefedinition has 0 at value ${i - 1}, ${i}, ${i + 1})`)
         }
     })
 
- 
-    //forEach no recorre valores vacios. PERO length cuenta el ultimo indice como lenght.
-    //Ejemplo: 40 ceros pero el ultimo es posicion 55, por lo que valores hay 40 pero length es 55
-    // newLinePredefinition.forEach( v => count++)
+    let remainingSpaces = numberOfDots - count
+    probOne = (numberOfDots * originalOneProb) / remainingSpaces
+    probZero = 1 - probOne
 
-let expectedOnes = numberOfDots * probOne //Ej 9
-let remainingSpaces = numberOfDots - count
-let lastProbZero = probZero
-let lastProbOne = probOne
-probOne = (numberOfDots * originalOneProb) / remainingSpaces
-probZero = 1 - probOne
-
-if(probOne >= 1) debugger
-
-console.log(`
-new probOne: ${probOne}.
-new probZero: ${probZero}
-`, {numberOfDots, remainingSpaces, count})
     return newLinePredefinition
 }
 
 let svgSize = numberOfLines * (lineWeight) + (numberOfLines - 1) * lineGap
 
-let finalSVG = `<svg height="${svgSize}px" width="${strokeWeight * numberOfDots}">`
+let finalSVG = `<svg height="${svgSize}px" width="${strokeWeight * numberOfDots + strokeWeight/2}">`
+//! El codigo original:
+// for (let i = 0; i < numberOfLines; i++) {
+//     let patron = createSVGPatron() //genera un patron basado en la linea
+//     // line = [] // borra la linea
+//     finalSVG += createRoundSVGLine(patron, i+1)
+//     // console.log({ line })
+//     lastLine = line //saved last line
+//     lines.push(line) //stored line created
+//     line = [] //line reseted
+//     line = controlLine()
 
-for (let i = 0; i < numberOfLines; i++) {
-
-    let patron = createSVGPatron() //genera un patron basado en la linea
+// }
+line = [0,1,0,1,1,0,1,1,1,0]
+let patron = createSVGPatron()
+let patron2 = createRoundSVGPatron()
+finalSVG += createSVGLine(patron)
+for (let i = 1; i < numberOfLines; i++) {
+    //genera un patron basado en la linea
     // line = [] // borra la linea
-    finalSVG += createSVGLine(patron)
+    finalSVG += createRoundSVGLine(patron2, i+1)
     // console.log({ line })
-    lastLine = line //saved last line
-    lines.push(line) //stored line created
-    line = [] //line reseted
-    line = controlLine()
-
 }
 finalSVG += '</svg>'
 
+container.innerHTML += '<span>[' + patron + ']</span>'
+container.innerHTML += '<span>[' + patron2 + ']</span>'
+container.innerHTML += '<span style="letter-spacing:4px">[' + line + ']</span>'
 container.innerHTML += finalSVG
-
-// ctx.drawImage(svg,0,0,canvas.width, canvas.height)
