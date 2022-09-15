@@ -4,10 +4,10 @@ let ctx = canvas.getContext("2d");
 
 let cWidth = document.getElementById('c-width');
 cWidth.innerHTML = canvas.offsetWidth;
-
+console.log(cWidth)
 let cHeight = document.getElementById('c-height');
 cHeight.innerHTML = canvas.offsetHeight;
-
+console.log(cHeight)
 let container = document.getElementById('container');
 
 (function () {
@@ -35,16 +35,24 @@ let probZero = 0.5
 
 let minZeros = 3
 
-let lineLenght = 20
+let lineWeight = 20
+let numberOfDots = 20
+let numberOfLines = 10
+//px en Y desplazados
+let lineY = lineWeight / 2;
+let lineX = 0;
 let line = []
+
+
 
 let getProb = (max, min = 0) => Math.random() * max + min
 
 //if lower than probOne 1, else 0
-let getDot = ( )=> Number(getProb(1) <= probOne)
+let getDot = () => Number(getProb(1) <= probOne)
 
 let createLine = () => {
-    for(let i=0; i < lineLenght; i++){
+    line.push(0)
+    for (let i = 1; i < numberOfDots; i++) {
         line.push(getDot())
     }
 }
@@ -58,54 +66,76 @@ let createSVGPatron = (line) => {
     let currentIndex = 1
 
     //EMPIEZA EN 1
-    for( let i = currentIndex; i < line.length; i++){
+    for (let i = currentIndex; i < line.length; i++) {
         newValue = line[i]
 
-        if(newValue === oldValue){
+        if (newValue === oldValue) {
             solution[currentIndex - 1] += 5 //5 es el width 
-        }else{
+        } else {
             oldValue = newValue
             currentIndex++
             solution.push(5)
         }
 
     }
-    
+
     return solution
 }
 
-let createSVG = (patron) => {
-    //x1,y1 inicio
-    //x2,y2 final
-    // let svg = (<svg>
-    // <line x1="0" y1="30" x2="500" y2="30" stroke-color="#000000" />
-    // </svg>)
 
-        // let newSvg = document.createElement('svg')
-        // let svgLine = document.createElement('line')
-        // svgLine.setAttribute('x', 0)
-        // svgLine.setAttribute('y', 30)
-        // svgLine.setAttribute('x2', 500)
-        // svgLine.setAttribute('y2', 30)
-        // svgLine.setAttribute('stroke-color', "#000000")
-        
-        <svg width="534" height="103">
-	    		<line stroke-dasharray="5 10 15" x1="179" y1="62" x2="438" y2="62" style="stroke-width: 4px;"></line>
-			</svg>
-            
-        container.appendChild(newSvg)
-        
-        newSvg.appendChild(svgLine)
+
+
+/**
+ recibo patron y lo transformo en line.
+ */
+let createSVGLine = (patron) => {
+
+    let strokeDasharray = ''
+
+    patron.forEach((value, i) => {
+        strokeDasharray += `${value}${i === patron.length - 1 ? '' : ' '}`
+    })
+
+    console.log('sda ' + strokeDasharray)
+
+    let  type = {
+        x0:  - lineWeight / 2,
+        x2: 300,
+        strokeWidth: lineWeight,
+        strokeColor: '#f8a100'
+    }
+
+    let newSvg = `<line 
+                x1="${lineX}" 
+                y1="${lineY}" 
+                x2="${300 - lineX}" 
+                y2="${lineY}" 
+                stroke="${type.strokeColor}"
+                stroke-width="${type.strokeWidth}px"
+                stroke-dasharray="${strokeDasharray}"
+                
+            />`
+    // style="width: ${lineWeight}px"
+    // width="${lineWeight}px"
+    lineY += lineWeight
+
+    finalSVG += newSvg
+
+    // newSvg.appendChild(svgLine)
     return newSvg
 }
 
-createLine()
-console.log(line)
-console.log(createSVGPatron(line))
 
-let patron = createSVGPatron(line)
 
-let svg = createSVG(patron)
+let finalSVG = `<svg height="${lineWeight * (numberOfLines + 0)}px" ${lineWeight * (numberOfLines + 0)}" >`
+for (let i = 0; i < numberOfLines; i++) {
+    createLine()
+    let patron = createSVGPatron(line)
+    line = []
+    createSVGLine(patron)
+}
+finalSVG += '</svg>'
 
+container.innerHTML += finalSVG
 
 // ctx.drawImage(svg,0,0,canvas.width, canvas.height)
