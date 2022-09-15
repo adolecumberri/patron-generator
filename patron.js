@@ -27,8 +27,8 @@ let lineWeight = strokeWeight
 let numberOfDots = 10
 let numberOfLines = 3
 //px en Y desplazados
-let lineY = strokeWeight /2;
-let lineX = strokeWeight /2;
+let lineY = strokeWeight / 2;
+let lineX = strokeWeight / 2;
 let line = []
 let lastLine; //las line used
 let lines = [] //all lines
@@ -75,10 +75,44 @@ let createSVGPatron = () => {
 let createRoundSVGPatron = () => {
     // createLine()
 
-    let oldValue = line[0] //siempre es 1
+    let oldValue = line[0] //siempre es 0
     let newValue = line[1]
 
-    let solution = [strokeWeight]
+    //cuando va sola === 1
+    let displayingZero = true
+    let consecutiveDisplay = 0
+    let solution = []
+
+    function setValue(index) {
+        let newVal = consecutiveDisplay === 0 ? 0 : strokeWeight
+
+        if (consecutiveDisplay === 0) {
+            newVal = 0
+        }else{
+            newVal = strokeWeight/2
+            solution[index - 1] = 0
+        }
+        
+
+        return newVal
+    }
+
+    function setVoid(index) {
+        let newVal = 0
+
+        if (consecutiveDisplay === 0) {
+            newVal = strokeWeight * 2
+        } else {
+            newVal = strokeWeight
+            solution[index - 1] = strokeWeight + strokeWeight / 2
+        }
+
+        return newVal
+    }
+
+
+    solution.push(setValue(0))
+
     let currentIndex = 1
 
     //EMPIEZA EN 0(pintar)
@@ -86,12 +120,21 @@ let createRoundSVGPatron = () => {
         newValue = line[i]
 
         if (newValue === oldValue) {
+            consecutiveDisplay++
             solution[currentIndex - 1] += strokeWeight //strokeWeight es el width 
         } else {
+            //cambio
+            displayingZero = !displayingZero
+            consecutiveDisplay = 0
             oldValue = newValue
             currentIndex++
-            solution.push(strokeWeight)
+            if (newValue === 1) {//vacio
+                solution.push(setVoid(i))
+            } else {//relleno
+                solution.push(setValue(i))
+            }
         }
+        console.log(consecutiveDisplay)
     }
 
     return solution
@@ -111,7 +154,7 @@ let createRoundSVGLine = (patron, i) => {
     let newSvg = `<line 
                 x1="${lineX}" 
                 y1="${lineY}" 
-                x2="${strokeWeight * numberOfDots}" 
+                x2="${strokeWeight * numberOfDots + strokeWeight / 2}" 
                 y2="${lineY}" 
                 stroke="${lineColor}"
                 stroke-width="${lineWeight}px"
@@ -125,24 +168,24 @@ let createRoundSVGLine = (patron, i) => {
 }
 
 let createSVGLine = (patron) => {
-//props backup
+    //props backup
 
-//     let originalOneProb = 0.15
-// let probOne = originalOneProb
-// let probZero = 0.85
-// let minZeros = 3
-// let strokeWeight = 8
-// let lineGap = strokeWeight
-// let lineColor = '#f8a100'
-// let lineWeight = strokeWeight
-// let numberOfDots = 60
-// let numberOfLines = 10
-// //px en Y desplazados
-// let lineY = lineWeight / 2;
-// let lineX = lineWeight / 2;
-// let line = []
-// let lastLine; //las line used
-// let lines = [] //all lines
+    //     let originalOneProb = 0.15
+    // let probOne = originalOneProb
+    // let probZero = 0.85
+    // let minZeros = 3
+    // let strokeWeight = 8
+    // let lineGap = strokeWeight
+    // let lineColor = '#f8a100'
+    // let lineWeight = strokeWeight
+    // let numberOfDots = 60
+    // let numberOfLines = 10
+    // //px en Y desplazados
+    // let lineY = lineWeight / 2;
+    // let lineX = lineWeight / 2;
+    // let line = []
+    // let lastLine; //las line used
+    // let lines = [] //all lines
     let strokeDasharray = ''
 
     patron.forEach((value, i) => {
@@ -153,7 +196,7 @@ let createSVGLine = (patron) => {
     let newSvg = `<line 
                 x1="${lineX}" 
                 y1="${lineY}" 
-                x2="${strokeWeight * numberOfDots}" 
+                x2="${strokeWeight * numberOfDots + strokeWeight / 2}" 
                 y2="${lineY}" 
                 stroke="${lineColor}"
                 stroke-width="${lineWeight}px"
@@ -205,7 +248,7 @@ let controlLine = () => {
 
 let svgSize = numberOfLines * (lineWeight) + (numberOfLines - 1) * lineGap
 
-let finalSVG = `<svg height="${svgSize}px" width="${strokeWeight * numberOfDots + strokeWeight/2}">`
+let finalSVG = `<svg height="${svgSize}px" width="${strokeWeight * numberOfDots + strokeWeight}">`
 //! El codigo original:
 // for (let i = 0; i < numberOfLines; i++) {
 //     let patron = createSVGPatron() //genera un patron basado en la linea
@@ -218,14 +261,14 @@ let finalSVG = `<svg height="${svgSize}px" width="${strokeWeight * numberOfDots 
 //     line = controlLine()
 
 // }
-line = [0,1,0,1,1,0,1,1,1,0]
+line = [0, 1, 0, 0, 0, 1, 1, 0, 0, 1]
 let patron = createSVGPatron()
 let patron2 = createRoundSVGPatron()
 finalSVG += createSVGLine(patron)
 for (let i = 1; i < numberOfLines; i++) {
     //genera un patron basado en la linea
     // line = [] // borra la linea
-    finalSVG += createRoundSVGLine(patron2, i+1)
+    finalSVG += createRoundSVGLine(patron2, i + 1)
     // console.log({ line })
 }
 finalSVG += '</svg>'
