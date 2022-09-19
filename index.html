@@ -72,10 +72,49 @@
   /* stroke: #f8a100; */
   /* stroke-dasharray: 5 10 15; */
 }
+
+
+#data-container{
+    position: absolute;
+    display: flex;
+    justify-content: center;
+    /* align-items: center; */
+    flex-direction: column;
+    top: 0;
+    left: 0;
+    padding: 24px;
+}
+
+#data-container span{
+    margin-bottom: 8px;
+}
+#helper-x {
+    position: absolute;
+    top: -50px;
+    border-bottom: 1px solid white;
+    width: 100%;
+    text-align: center;
+    padding: 8px;
+}
+
+#helper-y{
+position: absolute;
+left: -50px;
+    border-right: 1px solid white;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    padding: 8px;
+}
+
 </style>
 
 <body>
+
+    <div id="helper-container"></div>
     <div id="container">
+        <div id="helper-x" ></div>
+        <div id="helper-y"></div>
         <canvas id="canvas" style="display: none">
         </canvas>
         <span id="c-width" class="span" style="display: none">a</span>

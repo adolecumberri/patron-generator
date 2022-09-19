@@ -16,6 +16,13 @@ let line = []
 let lastLine; //las line used
 let lines = [] //all lines
 
+let svgSize = numberOfLines * (lineWeight) + (numberOfLines - 1) * lineGap
+
+let helperContainer = document.getElementById('helper-container')
+let helperX = document.getElementById('helper-x')
+let helperY = document.getElementById('helper-y')
+
+
 let getProb = (max, min = 0) => Math.random() * max + min
 
 //if lower than probOne 1, else 0
@@ -213,7 +220,6 @@ let controlLine = () => {
 }
 
 function createRoundSquare(type = 'round') {
-    let svgSize = numberOfLines * (lineWeight) + (numberOfLines - 1) * lineGap
 
     let finalSVG = `<svg height="${svgSize}px" width="${(strokeWeight * numberOfDots) + strokeWeight}">`
 
@@ -232,7 +238,6 @@ function createRoundSquare(type = 'round') {
 }
 
 function createButt() {
-    let svgSize = numberOfLines * (lineWeight) + (numberOfLines - 1) * lineGap
 
     let finalSVG = `<svg height="${svgSize}px" width="${(strokeWeight * numberOfDots)}">`
 
@@ -250,11 +255,33 @@ function createButt() {
     container.innerHTML += finalSVG
 }
 
+function addDataToScreen() {
+    let data = `
+    <span id='data-container'>
+        <span>prob One = ${probOne}    </span>
+        <span>prob Zero = ${probZero}   </span>
+        </br>
+        <span>line Gap = ${strokeWeight}px  </span>
+        <span>stroke Weight = ${strokeWeight}px  </span>
+        <span>line Weight =  ${strokeWeight}px </span>
+        </br>
+        <span>number Of Dots = ${numberOfDots}  </span>
+        <span>number Of Lines = ${numberOfLines}  </span>
+    </span>
+    `
+
+    helperContainer.innerHTML += data
+    helperX.innerHTML += strokeWeight * numberOfDots
+    helperY.innerHTML +=  svgSize
+
+
+}
+
 function createButtInBackground() {
 
     // container.style.
 
-    let svgSize = numberOfLines * (lineWeight) + (numberOfLines - 1) * lineGap
+    
 
     let finalSVG = `<svg 
     version="1.1" 
@@ -284,4 +311,5 @@ function createButtInBackground() {
     // container.innerHTML += finalSVG
 }
 
-createButtInBackground()
+addDataToScreen()
+createButt()
