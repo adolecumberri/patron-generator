@@ -165,7 +165,6 @@ let createRoundSVGLine = (patron, i) => {
 
     let round = i % 2 ? 'square' : 'round'
 
-    console.log({ line, patron, strokeDasharray })
     let newSvg = `<line 
                 x1="${lineX}" 
                 y1="${lineY}" 
@@ -174,7 +173,7 @@ let createRoundSVGLine = (patron, i) => {
                 stroke="${lineColor}"
                 stroke-width="${lineWeight}px"
                 stroke-dasharray="${strokeDasharray}"
-                stroke-linecap="square"
+                stroke-linecap="round"
             />`
 
     lineY += lineWeight + lineGap
@@ -311,5 +310,7 @@ function createButtInBackground() {
     // container.innerHTML += finalSVG
 }
 
+console.log({line})
+
 addDataToScreen()
-createButt()
+createRoundSquare()
