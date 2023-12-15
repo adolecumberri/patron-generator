@@ -7,7 +7,7 @@ let strokeWeight = 8
 let lineGap = strokeWeight
 let lineColor = '#f8a100'
 let lineWeight = strokeWeight
-let numberOfDots = 60
+let numberOfDots = 80
 let numberOfLines = 10
 //px en Y desplazados
 let lineY = strokeWeight / 2;
