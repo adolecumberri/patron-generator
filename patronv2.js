@@ -1,0 +1,329 @@
+"use strict";
+const DENSITY = {
+    LOW: 'low',
+    MEDIUM: 'medium',
+    HIGH: 'high'
+};
+const DIRECTION = {
+    HORIZONTAL: 'horizontal',
+    VERTICAL: 'vertical'
+};
+const PATRON_TYPE = {
+    ROUND: 'round',
+    SQUARED: 'squared',
+    BUTT: 'butt'
+};
+const SIZE = {
+    S: 'S',
+    M: 'M',
+    L: 'L',
+    XL: 'XL'
+};
+class PatronGen {
+    constructor({ borderGap = false, density = DENSITY.HIGH, direction = DIRECTION.HORIZONTAL, patronType = PATRON_TYPE.ROUND, size = SIZE.M } = {}) {
+        this.borderGap = false;
+        this.density = DENSITY.HIGH;
+        this.direction = DIRECTION.HORIZONTAL;
+        this.patronType = PATRON_TYPE.ROUND;
+        this.size = SIZE.M;
+        this.stats = {
+            originalOneProb: 0.15,
+            probOne: originalOneProb,
+            probZero: 0.85,
+            minZeros: 3,
+            strokeWeight: 8,
+            lineWeight: 8,
+            lineGap: 8,
+            lineColor: '#f8a100',
+            numberOfDots: 80,
+            numberOfLines: 10,
+            lineY: strokeWeight / 2,
+            lineX: strokeWeight / 2,
+            line: [],
+            lastLine: [],
+            lines: [],
+        };
+        this.getProb = (max = 0, min = 0) => Math.random() * max + min;
+        this.addDataToScreen = (container) => {
+            let data = `
+        <span id='data-container'>
+            <span>prob One = ${this.stats.probOne}    </span>
+            <span>prob Zero = ${this.stats.probZero}   </span>
+            </br>
+            <span>line Gap = ${this.stats.lineGap}px  </span>
+            <span>stroke Weight = ${this.stats.strokeWeight}px  </span>
+            <span>line Weight =  ${this.stats.lineWeight}px </span>
+            </br>
+            <span>number Of Dots = ${this.stats.numberOfDots}  </span>
+            <span>number Of Lines = ${this.stats.numberOfLines}  </span>
+        </span>
+        `;
+            container.innerHTML += data;
+        };
+        this.createPatron = (element) => {
+            let finalSVG = `<svg height="${element.offsetHeight}px" width="${element.offsetWidth}">`;
+            for (let i = 0; i < numberOfLines; i++) {
+                let patron = createRoundSVGPatron(); //genera un patron basado en la linea
+                finalSVG += createRoundSVGLine(patron, i + 1);
+                lastLine = line; //saved last line
+                lines.push(line); //stored line created
+                line = []; //line reseted
+                line = controlLine();
+            }
+            finalSVG += '</svg>';
+            element.innerHTML += finalSVG;
+        };
+        this.getBorderGap = () => this.borderGap;
+        this.getDensity = () => this.density;
+        this.getDirection = () => this.direction;
+        this.getPatronType = () => this.patronType;
+        this.getSize = () => this.size;
+        this.setBorderGap = (borderGap) => this.borderGap = borderGap;
+        this.setDensity = (density) => this.density = density;
+        this.setDirection = (direction) => this.direction = direction;
+        this.setPatronType = (patronType) => this.patronType = patronType;
+        this.setSize = (size) => this.size = size;
+        this.borderGap = borderGap;
+        this.density = density;
+        this.direction = direction;
+        this.patronType = patronType;
+        this.size = size;
+    }
+}
+let originalOneProb = 0.15;
+let probOne = originalOneProb;
+let probZero = 0.85;
+let minZeros = 3;
+let strokeWeight = 8;
+let lineGap = strokeWeight;
+let lineColor = '#f8a100';
+let lineWeight = strokeWeight;
+let numberOfDots = 80;
+let numberOfLines = 10;
+//px en Y desplazados
+let lineY = strokeWeight / 2;
+let lineX = strokeWeight / 2;
+let line = [];
+let lastLine; //las line used
+let lines = []; //all lines
+let svgSize = numberOfLines * (lineWeight) + (numberOfLines - 1) * lineGap;
+let container = document.getElementById('container');
+let helperContainer = document.getElementById('helper-container');
+let helperX = document.getElementById('helper-x');
+let helperY = document.getElementById('helper-y');
+let getProb = (max = 0, min = 0) => Math.random() * max + min;
+//if lower than probOne 1, else 0
+let getDot = () => Number(getProb(1) >= probZero);
+let createLine = () => {
+    line[0] = 0;
+    for (let i = 1; i < numberOfDots; i++) {
+        if (line[i] === undefined) {
+            line[i] = getDot();
+        }
+    }
+};
+let createSVGPatron = () => {
+    createLine();
+    let oldValue = line[0];
+    let newValue = line[1];
+    let solution = [strokeWeight];
+    let currentIndex = 1;
+    //EMPIEZA EN 0(pintar)
+    for (let i = currentIndex; i < line.length; i++) {
+        newValue = line[i];
+        if (newValue === oldValue) {
+            solution[currentIndex - 1] += strokeWeight; //strokeWeight es el width 
+        }
+        else {
+            oldValue = newValue;
+            currentIndex++;
+            solution.push(strokeWeight);
+        }
+    }
+    return solution;
+};
+let createRoundSVGPatron = () => {
+    createLine();
+    let oldValue = line[0]; //siempre es 0
+    let newValue = line[1];
+    //cuando va sola === 1
+    let displayingZero = true;
+    let consecutiveDisplay = 0;
+    let solution = [];
+    function setValue(index) {
+        let newVal = consecutiveDisplay === 0 ? 0 : strokeWeight;
+        if (consecutiveDisplay === 0) {
+            newVal = 0;
+        }
+        else {
+            newVal = strokeWeight / 2;
+            solution[index - 1] = 0;
+        }
+        return newVal;
+    }
+    function setVoid(index) {
+        let newVal = 0;
+        if (consecutiveDisplay === 0) {
+            newVal = strokeWeight * 2;
+        }
+        else {
+            newVal = strokeWeight;
+            solution[index - 1] = strokeWeight + strokeWeight / 2;
+        }
+        return newVal;
+    }
+    solution.push(setValue(0));
+    let currentIndex = 1;
+    //EMPIEZA EN 0(pintar)
+    for (let i = currentIndex; i < line.length; i++) {
+        newValue = line[i];
+        if (newValue === oldValue) {
+            consecutiveDisplay++;
+            solution[currentIndex - 1] += strokeWeight; //strokeWeight es el width 
+        }
+        else {
+            //cambio
+            displayingZero = !displayingZero;
+            consecutiveDisplay = 0;
+            oldValue = newValue;
+            currentIndex++;
+            if (newValue === 1) { //vacio
+                solution.push(setVoid(i));
+            }
+            else { //relleno
+                solution.push(setValue(i));
+            }
+        }
+        console.log(consecutiveDisplay);
+    }
+    return solution;
+};
+let createSVGLine = (patron) => {
+    let strokeDasharray = '';
+    patron.forEach((value, i) => {
+        strokeDasharray += `${value}${i === patron.length - 1 ? '' : ' '}`;
+    });
+    let newSvg = `<line 
+                x1="${lineX - strokeWeight / 2}" 
+                y1="${lineY}" 
+                x2="${strokeWeight * numberOfDots + strokeWeight / 2}" 
+                y2="${lineY}" 
+                stroke="${lineColor}"
+                stroke-width="${lineWeight}px"
+                stroke-dasharray="${strokeDasharray}"
+                stroke-linecap="butt"
+            />`;
+    lineY += lineWeight + lineGap;
+    // finalSVG += newSvg
+    return newSvg;
+};
+let createRoundSVGLine = (patron, i) => {
+    let strokeDasharray = '';
+    patron.forEach((value, i) => {
+        strokeDasharray += `${value}${i === patron.length - 1 ? '' : ' '}`;
+    });
+    let round = i % 2 ? 'square' : 'round';
+    let newSvg = `<line 
+                x1="${lineX}" 
+                y1="${lineY}" 
+                x2="${strokeWeight * numberOfDots + strokeWeight / 2}" 
+                y2="${lineY}" 
+                stroke="${lineColor}"
+                stroke-width="${lineWeight}px"
+                stroke-dasharray="${strokeDasharray}"
+                stroke-linecap="round"
+            />`;
+    lineY += lineWeight + lineGap;
+    // finalSVG += newSvg
+    return newSvg;
+};
+let controlLine = () => {
+    //
+    let newLinePredefinition = [];
+    let count = 0; //Ej 14
+    lastLine.forEach((v, i) => {
+        //rule 1: if 1(void) there is in the i,i-1 and i+1 a 0(dot)
+        if (v === 1) {
+            newLinePredefinition[i] = 0;
+            if (i - 1 >= 0 && newLinePredefinition[i - 1] === undefined) {
+                newLinePredefinition[i - 1] = 0;
+                count++;
+            }
+            if (i + 1 < lastLine.length && newLinePredefinition[i + 1] === undefined) {
+                newLinePredefinition[i + 1] = 0;
+                count++;
+            }
+            //Strong paint -- can be removed.
+            if (i - 2 >= 0 && newLinePredefinition[i - 2] === undefined) {
+                newLinePredefinition[i - 2] = 0;
+                count++;
+            }
+            if (i + 2 < lastLine.length && newLinePredefinition[i + 2] === undefined) {
+                newLinePredefinition[i + 2] = 0;
+                count++;
+            }
+        }
+    });
+    let remainingSpaces = numberOfDots - count;
+    probOne = (numberOfDots * originalOneProb) / remainingSpaces;
+    probZero = 1 - probOne;
+    return newLinePredefinition;
+};
+let createRoundSquare = (type = 'round') => {
+    let finalSVG = `<svg height="${svgSize}px" width="${(strokeWeight * numberOfDots) + strokeWeight}">`;
+    for (let i = 0; i < numberOfLines; i++) {
+        let patron = createRoundSVGPatron(); //genera un patron basado en la linea
+        finalSVG += createRoundSVGLine(patron, i + 1);
+        lastLine = line; //saved last line
+        lines.push(line); //stored line created
+        line = []; //line reseted
+        line = controlLine();
+    }
+    finalSVG += '</svg>';
+    // container.innerHTML += finalSVG
+};
+let createButt = () => {
+    let finalSVG = `<svg height="${svgSize}px" width="${(strokeWeight * numberOfDots)}">`;
+    for (let i = 0; i < numberOfLines; i++) {
+        let patron = createSVGPatron(); //genera un patron basado en la linea
+        // finalSVG += createSVGLine(patron, i + 1)
+        finalSVG += createSVGLine(patron);
+        lastLine = line; //saved last line
+        lines.push(line); //stored line created
+        line = []; //line reseted
+        line = controlLine();
+    }
+    finalSVG += '</svg>';
+    // container.innerHTML += finalSVG
+};
+let createButtInBackground = () => {
+    // container.style.
+    let finalSVG = `<svg 
+    version="1.1" 
+    id="Layer_1" 
+    xmlns="http://www.w3.org/2000/svg" 
+    style="enable-background:new 0 0 ${(strokeWeight * numberOfDots)} ${svgSize}" 
+    xml:space="preserve" 
+    height="${svgSize}px" 
+    width="${(strokeWeight * numberOfDots)}"
+    >`;
+    for (let i = 0; i < numberOfLines; i++) {
+        let patron = createSVGPatron(); //genera un patron basado en la linea
+        // finalSVG += createSVGLine(patron, i + 1)
+        finalSVG += createSVGLine(patron);
+        lastLine = line; //saved last line
+        lines.push(line); //stored line created
+        line = []; //line reseted
+        line = controlLine();
+    }
+    finalSVG += '</svg>';
+    // background: url(https://s3-us-west-2.amazonaws.com/s.cdpn.io/3/rip.svg) bottom center;
+    let encoded = window.btoa(finalSVG);
+    document.body.style.content = `url('data:image/svg+xml;base64,${encoded}')`;
+    // container.innerHTML += finalSVG
+};
+console.log({ line });
+let p = new PatronGen();
+p.addDataToScreen(helperContainer);
+p.createPatron(container);
+createRoundSquare();

@@ -36,19 +36,37 @@ class PatronGen {
     private patronType: PatronType = PATRON_TYPE.ROUND;
     private size: sizeType = SIZE.M;
 
+    stats = {
+        originalOneProb : 0.15,
+        probOne : originalOneProb,
+        probZero : 0.85,
+        minZeros : 3,
+        strokeWeight : 8,
+        lineWeight: 8,
+        lineGap : 8,
+        lineColor : '#f8a100',
+        numberOfDots : 80,
+        numberOfLines : 10,
+        lineY : strokeWeight / 2,
+        lineX : strokeWeight / 2,
+        line : [],
+        lastLine : [],
+        lines : [],
+    } 
+
     constructor({
         borderGap = false,
         density = DENSITY.HIGH,
         direction = DIRECTION.HORIZONTAL,
         patronType = PATRON_TYPE.ROUND,
         size = SIZE.M
-    }: {
+    }: Partial<{
         borderGap?: boolean;
         density?: DensityType;
         direction?: DirectionType;
         patronType?: PatronType;
         size?: sizeType;
-    }) {
+    }> = {}) {
         this.borderGap = borderGap;
         this.density = density;
         this.direction = direction;
@@ -57,6 +75,43 @@ class PatronGen {
     }
 
     private getProb = (max = 0, min = 0) => Math.random() * max + min;
+
+    addDataToScreen = (container: HTMLElement) => {
+        let data = `
+        <span id='data-container'>
+            <span>prob One = ${this.stats.probOne}    </span>
+            <span>prob Zero = ${this.stats.probZero}   </span>
+            </br>
+            <span>line Gap = ${this.stats.lineGap}px  </span>
+            <span>stroke Weight = ${this.stats.strokeWeight}px  </span>
+            <span>line Weight =  ${this.stats.lineWeight}px </span>
+            </br>
+            <span>number Of Dots = ${this.stats.numberOfDots}  </span>
+            <span>number Of Lines = ${this.stats.numberOfLines}  </span>
+        </span>
+        `;
+    
+        container.innerHTML += data;
+    
+    };
+
+    createPatron = (element: HTMLElement) => {
+
+        let finalSVG = `<svg height="${element.offsetHeight}px" width="${element.offsetWidth}">`
+    
+        for (let i = 0; i < numberOfLines; i++) {
+            let patron = createRoundSVGPatron() //genera un patron basado en la linea
+            finalSVG += createRoundSVGLine(patron, i + 1)
+            lastLine = line //saved last line
+            lines.push(line) //stored line created
+            line = [] //line reseted
+            line = controlLine()
+        }
+    
+        finalSVG += '</svg>'
+    
+        element.innerHTML += finalSVG
+    };
 
     getBorderGap = () => this.borderGap;
 
@@ -104,6 +159,7 @@ let lines = []; //all lines
 
 let svgSize = numberOfLines * (lineWeight) + (numberOfLines - 1) * lineGap;
 
+let container = document.getElementById('container');
 let helperContainer = document.getElementById('helper-container');
 let helperX = document.getElementById('helper-x');
 let helperY = document.getElementById('helper-y');
@@ -341,27 +397,6 @@ let createButt = () => {
     // container.innerHTML += finalSVG
 };
 
-let addDataToScreen = () => {
-    let data = `
-    <span id='data-container'>
-        <span>prob One = ${probOne}    </span>
-        <span>prob Zero = ${probZero}   </span>
-        </br>
-        <span>line Gap = ${strokeWeight}px  </span>
-        <span>stroke Weight = ${strokeWeight}px  </span>
-        <span>line Weight =  ${strokeWeight}px </span>
-        </br>
-        <span>number Of Dots = ${numberOfDots}  </span>
-        <span>number Of Lines = ${numberOfLines}  </span>
-    </span>
-    `
-
-    helperContainer!.innerHTML += data
-    helperX!.innerHTML += strokeWeight * numberOfDots
-    helperY!.innerHTML +=  svgSize
-
-
-};
 
 let createButtInBackground = () => {
 
@@ -399,6 +434,8 @@ let createButtInBackground = () => {
 };
 
 console.log({line});
+let p = new PatronGen();
 
-addDataToScreen();
+ p.addDataToScreen(helperContainer!);
+
 createRoundSquare();
