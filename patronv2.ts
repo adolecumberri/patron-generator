@@ -25,7 +25,7 @@ const SIZE = {
 type DensityType = typeof DENSITY[keyof typeof DENSITY];
 type DirectionType = typeof DIRECTION[keyof typeof DIRECTION];
 type PatronType = typeof PATRON_TYPE[keyof typeof PATRON_TYPE];
-type sizeType = typeof SIZE[keyof typeof SIZE];
+type SizeType = typeof SIZE[keyof typeof SIZE];
 
 const SIZE_PERCENTAGE = {
     S: 2.5,
@@ -34,13 +34,13 @@ const SIZE_PERCENTAGE = {
 } as {[x in keyof typeof SIZE]: number}; 
 
 class PatronGen {
-    private borderGap = false;
-    private density: DensityType = DENSITY.HIGH;
-    private direction: DirectionType = DIRECTION.HORIZONTAL;
-    private patronType: PatronType = PATRON_TYPE.ROUND;
-    private size: sizeType = SIZE.M;
+    borderGap = false;
+    density: DensityType = DENSITY.HIGH;
+    direction: DirectionType = DIRECTION.HORIZONTAL;
+    patronType: PatronType = PATRON_TYPE.ROUND;
+    size: SizeType = SIZE.M;
 
-    stats = {
+    private stats = {
         originalOneProb : 0.15,
         probOne : originalOneProb,
         probZero : 0.85,
@@ -54,7 +54,7 @@ class PatronGen {
         lineY : strokeWeight / 2,
         lineX : strokeWeight / 2,
         line : new Array<number>(),
-        lastLine : new Array<number[]>(),
+        lastLine : new Array<number>(),
         lines : new Array<number[]>(),
     } 
 
@@ -69,7 +69,7 @@ class PatronGen {
         density?: DensityType;
         direction?: DirectionType;
         patronType?: PatronType;
-        size?: sizeType;
+        size?: SizeType;
     }> = {}) {
         this.borderGap = borderGap;
         this.density = density;
@@ -94,27 +94,102 @@ class PatronGen {
             <span>number Of Lines = ${this.stats.numberOfLines}  </span>
         </span>
         `;
-    
+        container.innerHTML = '';
         container.innerHTML += data;
     
     };
 
+    controlLine = () => {
+        //
+        let newLinePredefinition: number[] = []
+        let count = 0 //Ej 14
+    
+        this.stats.lastLine.forEach((v, i) => {
+            //rule 1: if 1(void) there is in the i,i-1 and i+1 a 0(dot)
+            if (v === 1) {
+                newLinePredefinition[i] = 0;
+                if (i - 1 >= 0 && newLinePredefinition[i - 1] === undefined) {
+                    newLinePredefinition[i - 1] = 0;
+                    count++;
+                }
+                if (i + 1 < this.stats.lastLine.length && newLinePredefinition[i + 1] === undefined) {
+                    newLinePredefinition[i + 1] = 0;
+                    count++;
+                }
+                //Strong paint -- can be removed.
+                if (i - 2 >= 0 && newLinePredefinition[i - 2] === undefined) {
+                    newLinePredefinition[i - 2] = 0;
+                    count++;
+                }
+                if (i + 2 < this.stats.lastLine.length && newLinePredefinition[i + 2] === undefined) {
+                    newLinePredefinition[i + 2] = 0;
+                    count++;
+                }
+    
+            }
+        })
+    
+        let remainingSpaces = this.stats.numberOfDots - count
+        this.stats.probOne = (this.stats.numberOfDots * this.stats.originalOneProb) / remainingSpaces
+        this.stats.probZero = 1 - this.stats.probOne
+    
+        return newLinePredefinition
+    };
+
     createPatron = (element: HTMLElement) => {
 
-        let finalSVG = `<svg height="${element.offsetHeight}px" width="${element.offsetWidth}">`
+
+        let finalSVG = `<svg 
+        version="1.1" 
+        id="Layer_1" 
+        xmlns="http://www.w3.org/2000/svg" 
+        style="enable-background:new 0 0 ${(strokeWeight * numberOfDots)} ${svgSize}" 
+        xml:space="preserve" 
+        height="${element.offsetHeight}px" 
+        width="${element.offsetWidth}">
+        `
     
         for (let i = 0; i < numberOfLines; i++) {
-            let patron = createRoundSVGPatron() //genera un patron basado en la linea
-            finalSVG += createRoundSVGLine(patron, i + 1)
-            lastLine = line //saved last line
-            lines.push(line) //stored line created
-            line = [] //line reseted
-            line = controlLine()
+            let patron = this.createRoundSVGPatron() //genera un patron basado en la linea
+            finalSVG += this.createRoundSVGLine(patron, i + 1)
+            this.stats.lastLine = line //saved last line
+            this.stats.lines.push(line) //stored line created
+            this.stats.line = [] //line reseted
+            this.stats.line = this.controlLine()
         }
     
         finalSVG += '</svg>'
     
-        element.innerHTML += finalSVG
+        let encoded = window.btoa(finalSVG);
+        element.style.content = ``;
+        element.style.content =  `url('data:image/svg+xml;base64,${encoded}')`;
+        // element.innerHTML += finalSVG
+    };
+
+    createRoundSVGLine = (patron: any, i: number) => {
+
+        let strokeDasharray = ''
+    
+        patron.forEach((value: any, i: any) => {
+            strokeDasharray += `${value}${i === patron.length - 1 ? '' : ' '}`
+        })
+    
+        let round = i % 2 ? 'square' : 'round'
+    
+        let newSvg = `<line 
+                    x1="${lineX}" 
+                    y1="${lineY}" 
+                    x2="${strokeWeight * numberOfDots + strokeWeight / 2}" 
+                    y2="${lineY}" 
+                    stroke="${lineColor}"
+                    stroke-width="${lineWeight}px"
+                    stroke-dasharray="${strokeDasharray}"
+                    stroke-linecap="round"
+                />`
+    
+        lineY += lineWeight + lineGap
+        // finalSVG += newSvg
+        return newSvg
     };
 
     createLine = () => {
@@ -229,7 +304,7 @@ class PatronGen {
         density?: DensityType;
         direction?: DirectionType;
         patronType?: PatronType;
-        size?: sizeType;
+        size?: SizeType;
     }> = {}) => {
         this.borderGap = borderGap;
         this.density = density;
@@ -244,7 +319,7 @@ class PatronGen {
 
     setPatronType = (patronType: PatronType) => this.patronType = patronType;
 
-    setSize = (size: sizeType) => this.size = size;
+    setSize = (size: SizeType) => this.size = size;
 
     
 
@@ -547,8 +622,21 @@ let createButtInBackground = () => {
 };
 
 // console.log({line});
-// let p = new PatronGen();
+let p = new PatronGen();
+let form = document.getElementById('form');
 
-//  p.addDataToScreen(helperContainer!);
+form!.addEventListener('input', (event) => {
+    const target = event.target as HTMLButtonElement;
 
-// createRoundSquare();
+    const DICCTIONARY = {
+        'density': ()=> p.setDensity(target.value as DensityType),
+        'direction': () => p.setDirection(target.value as DirectionType),
+        'patronType': () => p.setPatronType(target.value as PatronType),
+        'size': () => p.setSize(target.value as SizeType)
+    } as const;
+
+    DICCTIONARY[target.name as keyof typeof DICCTIONARY](); 
+    p.addDataToScreen(helperContainer!);
+    p.createPatron(container);
+
+});

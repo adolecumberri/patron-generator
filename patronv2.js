@@ -62,20 +62,84 @@ class PatronGen {
             <span>number Of Lines = ${this.stats.numberOfLines}  </span>
         </span>
         `;
+            container.innerHTML = '';
             container.innerHTML += data;
         };
+        this.controlLine = () => {
+            //
+            let newLinePredefinition = [];
+            let count = 0; //Ej 14
+            this.stats.lastLine.forEach((v, i) => {
+                //rule 1: if 1(void) there is in the i,i-1 and i+1 a 0(dot)
+                if (v === 1) {
+                    newLinePredefinition[i] = 0;
+                    if (i - 1 >= 0 && newLinePredefinition[i - 1] === undefined) {
+                        newLinePredefinition[i - 1] = 0;
+                        count++;
+                    }
+                    if (i + 1 < this.stats.lastLine.length && newLinePredefinition[i + 1] === undefined) {
+                        newLinePredefinition[i + 1] = 0;
+                        count++;
+                    }
+                    //Strong paint -- can be removed.
+                    if (i - 2 >= 0 && newLinePredefinition[i - 2] === undefined) {
+                        newLinePredefinition[i - 2] = 0;
+                        count++;
+                    }
+                    if (i + 2 < this.stats.lastLine.length && newLinePredefinition[i + 2] === undefined) {
+                        newLinePredefinition[i + 2] = 0;
+                        count++;
+                    }
+                }
+            });
+            let remainingSpaces = this.stats.numberOfDots - count;
+            this.stats.probOne = (this.stats.numberOfDots * this.stats.originalOneProb) / remainingSpaces;
+            this.stats.probZero = 1 - this.stats.probOne;
+            return newLinePredefinition;
+        };
         this.createPatron = (element) => {
-            let finalSVG = `<svg height="${element.offsetHeight}px" width="${element.offsetWidth}">`;
+            let finalSVG = `<svg 
+        version="1.1" 
+        id="Layer_1" 
+        xmlns="http://www.w3.org/2000/svg" 
+        style="enable-background:new 0 0 ${(strokeWeight * numberOfDots)} ${svgSize}" 
+        xml:space="preserve" 
+        height="${element.offsetHeight}px" 
+        width="${element.offsetWidth}">
+        `;
             for (let i = 0; i < numberOfLines; i++) {
-                let patron = createRoundSVGPatron(); //genera un patron basado en la linea
-                finalSVG += createRoundSVGLine(patron, i + 1);
-                lastLine = line; //saved last line
-                lines.push(line); //stored line created
-                line = []; //line reseted
-                line = controlLine();
+                let patron = this.createRoundSVGPatron(); //genera un patron basado en la linea
+                finalSVG += this.createRoundSVGLine(patron, i + 1);
+                this.stats.lastLine = line; //saved last line
+                this.stats.lines.push(line); //stored line created
+                this.stats.line = []; //line reseted
+                this.stats.line = this.controlLine();
             }
             finalSVG += '</svg>';
-            element.innerHTML += finalSVG;
+            let encoded = window.btoa(finalSVG);
+            element.style.content = ``;
+            element.style.content = `url('data:image/svg+xml;base64,${encoded}')`;
+            // element.innerHTML += finalSVG
+        };
+        this.createRoundSVGLine = (patron, i) => {
+            let strokeDasharray = '';
+            patron.forEach((value, i) => {
+                strokeDasharray += `${value}${i === patron.length - 1 ? '' : ' '}`;
+            });
+            let round = i % 2 ? 'square' : 'round';
+            let newSvg = `<line 
+                    x1="${lineX}" 
+                    y1="${lineY}" 
+                    x2="${strokeWeight * numberOfDots + strokeWeight / 2}" 
+                    y2="${lineY}" 
+                    stroke="${lineColor}"
+                    stroke-width="${lineWeight}px"
+                    stroke-dasharray="${strokeDasharray}"
+                    stroke-linecap="round"
+                />`;
+            lineY += lineWeight + lineGap;
+            // finalSVG += newSvg
+            return newSvg;
         };
         this.createLine = () => {
             this.stats.line[0] = 0;
@@ -407,6 +471,17 @@ let createButtInBackground = () => {
     // container.innerHTML += finalSVG
 };
 // console.log({line});
-// let p = new PatronGen();
-//  p.addDataToScreen(helperContainer!);
-// createRoundSquare();
+let p = new PatronGen();
+let form = document.getElementById('form');
+form.addEventListener('input', (event) => {
+    const target = event.target;
+    const DICCTIONARY = {
+        'density': () => p.setDensity(target.value),
+        'direction': () => p.setDirection(target.value),
+        'patronType': () => p.setPatronType(target.value),
+        'size': () => p.setSize(target.value)
+    };
+    DICCTIONARY[target.name]();
+    p.addDataToScreen(helperContainer);
+    p.createPatron(container);
+});
