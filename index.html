@@ -12,6 +12,7 @@
         color: white;
         margin: 0;
         padding: 0;
+        font-family: 'Lucida Sans', 'Lucida Sans Regular', 'Lucida Grande', 'Lucida Sans Unicode', Geneva, Verdana, sans-serif;
         /* overflow: hidden; */
         /* background-color: rgb(72, 12, 12); */
     }
@@ -22,7 +23,7 @@
         background-color: beige;
         /* image-rendering: pixelated; */
     }
-    
+
     body {
         display: flex;
         justify-content: center;
@@ -30,7 +31,7 @@
         height: 100vh;
         background-color: #0e0808;
         background-repeat: no-repeat;
-    background-size: cover;
+        background-size: cover;
 
 
     }
@@ -64,58 +65,83 @@
         right: 0;
     }
 
-    svg{
+    svg {
         /* background-color: #4d0101; */
         /* box-sizing: border-box; */
     }
+
     line {
         /* background-color: red; */
         /* box-sizing: border-box; */
-  /* stroke: #f8a100; */
-  /* stroke-dasharray: 5 10 15; */
-}
+        /* stroke: #f8a100; */
+        /* stroke-dasharray: 5 10 15; */
+    }
 
 
-#data-container{
-    position: absolute;
-    display: flex;
-    justify-content: center;
-    /* align-items: center; */
-    flex-direction: column;
-    top: 0;
-    left: 0;
-    padding: 24px;
-}
+    #data-container {
+        position: absolute;
+        display: flex;
+        justify-content: center;
+        /* align-items: center; */
+        flex-direction: column;
+        top: 0;
+        left: 0;
+        padding: 24px;
+    }
 
-#data-container span{
-    margin-bottom: 8px;
-}
-#helper-x {
-    position: absolute;
-    top: -50px;
-    border-bottom: 1px solid white;
-    width: 100%;
-    text-align: center;
-    padding: 8px;
-}
+    #data-container span {
+        margin-bottom: 8px;
+    }
 
-#helper-y{
-position: absolute;
-left: -50px;
-    border-right: 1px solid white;
-    height: 100%;
-    display: flex;
-    align-items: center;
-    padding: 8px;
-}
+    #helper-x {
+        position: absolute;
+        top: -50px;
+        border-bottom: 1px solid white;
+        width: 100%;
+        text-align: center;
+        padding: 8px;
+    }
 
+    #helper-y {
+        position: absolute;
+        left: -50px;
+        border-right: 1px solid white;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        padding: 8px;
+    }
+
+    #form {
+        position:absolute;
+        top:50%;
+        left:0;
+        margin: 24px;
+        section {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+            gap: 4px;
+            label:first-child {
+                flex-basis: 100%;
+                border-bottom: 2px solid white;
+            }
+            & > label:not(:first-child, :nth-child(2)) {
+                border-left: 2px solid white;
+                margin-left: 4px;
+                padding-left: 8px
+            }
+        }
+    }
 </style>
 
 <body>
 
     <div id="helper-container"></div>
     <div id="container">
-        <div id="helper-x" ></div>
+        <div id="helper-x"></div>
         <div id="helper-y"></div>
         <canvas id="canvas" style="display: none">
         </canvas>
@@ -125,11 +151,51 @@ left: -50px;
             <line x1="0" y1="30" x2="500" y2="30" stroke-color="#f8a100" />
           </svg> -->
     </div>
+    <form id="form">
+        <section>
+            <label for="density">Density</label>
+            <label for="low">Low</label>
+            <input type="radio" value="low" name="density" id="low">
+            <label for="medium">Medium</label>
+            <input type="radio" value="medium" name="density" id="medium">
+            <label for="high">High</label>
+            <input type="radio" value="high" name="density" id="high">
+        </section>
+        <section>
+            <label for="direction">Direction</label>
+            <label for="horizontal">Horizontal</label>
+            <input type="radio" value="horizontal" name="direction" id="horizontal">
+            <label for="vertical">Vertical</label>
+            <input type="radio" value="vertical" name="direction" id="vertical">
+        </section>
+        <section>
+            <label for="patronType">Patron type</label>
+            <label for="butt">Butt</label>
+            <input type="radio" value="butt" name="patronType" id="butt">
+            <label for="round">Round</label>
+            <input type="radio" value="round" name="patronType" id="round">
+            <label for="squared">Squared</label>
+            <input type="radio" value="squared" name="patronType" id="squared">
+        </section>
+        <section>
+            <label for="size">Size</label>
+            <label for="s">S</label>
+            <input type="radio" value="S" name="size" id="s">
+            <label for="m">M</label>
+            <input type="radio" value="M" name="size" id="m">
+            <label for="l">L</label>
+            <input type="radio" value="L" name="size" id="l">
+        </section>
+    </form>
 
 </body>
-<script src="./patronv2.js">
+<script src="./patronv2.js"></script>
+<script>
 
-
+    var p = new Patron();
 </script>
+<script src="./form.js"></script>
+
+
 
 </html>

@@ -20,7 +20,6 @@ const SIZE = {
     S: 'S',
     M: 'M',
     L: 'L',
-    XL: 'XL'
 } as const;
 
 type DensityType = typeof DENSITY[keyof typeof DENSITY];
@@ -28,6 +27,11 @@ type DirectionType = typeof DIRECTION[keyof typeof DIRECTION];
 type PatronType = typeof PATRON_TYPE[keyof typeof PATRON_TYPE];
 type sizeType = typeof SIZE[keyof typeof SIZE];
 
+const SIZE_PERCENTAGE = {
+    S: 2.5,
+    M: 5.2,
+    L: 7.5,
+} as {[x in keyof typeof SIZE]: number}; 
 
 class PatronGen {
     private borderGap = false;
@@ -49,9 +53,9 @@ class PatronGen {
         numberOfLines : 10,
         lineY : strokeWeight / 2,
         lineX : strokeWeight / 2,
-        line : [],
-        lastLine : [],
-        lines : [],
+        line : new Array<number>(),
+        lastLine : new Array<number[]>(),
+        lines : new Array<number[]>(),
     } 
 
     constructor({
@@ -113,17 +117,126 @@ class PatronGen {
         element.innerHTML += finalSVG
     };
 
+    createLine = () => {
+        this.stats.line[0] = 0;
+
+        for (let i = 1; i < this.stats.numberOfDots; i++) {
+            if (this.stats.line[i] === undefined) {
+                this.stats.line[i] = getDot();
+            }
+        }
+    }
+
+    createRoundSVGPatron = () => {
+        createLine()
+    
+        let oldValue = line[0]; //siempre es 0
+        let newValue = line[1];
+    
+        //cuando va sola === 1
+        let displayingZero = true;
+        let consecutiveDisplay = 0;
+        let solution: number[] = [];
+    
+        function setValue(index: number) {
+            let newVal = consecutiveDisplay === 0 ? 0 : strokeWeight;
+    
+            if (consecutiveDisplay === 0) {
+                newVal = 0;
+            } else {
+                newVal = strokeWeight / 2;
+                solution[index - 1] = 0;
+            }
+    
+    
+            return newVal;
+        }
+    
+        function setVoid(index: number) {
+            let newVal = 0
+    
+            if (consecutiveDisplay === 0) {
+                newVal = strokeWeight * 2
+            } else {
+                newVal = strokeWeight
+                solution[index - 1] = strokeWeight + strokeWeight / 2
+            }
+    
+            return newVal
+        }
+    
+    
+        solution.push(setValue(0))
+    
+        let currentIndex = 1
+    
+        //EMPIEZA EN 0(pintar)
+        for (let i = currentIndex; i < line.length; i++) {
+            newValue = line[i]
+    
+            if (newValue === oldValue) {
+                consecutiveDisplay++
+                solution[currentIndex - 1] += strokeWeight //strokeWeight es el width 
+            } else {
+                //cambio
+                displayingZero = !displayingZero
+                consecutiveDisplay = 0
+                oldValue = newValue
+                currentIndex++
+                if (newValue === 1) {//vacio
+                    solution.push(setVoid(i))
+                } else {//relleno
+                    solution.push(setValue(i))
+                }
+            }
+            console.log(consecutiveDisplay)
+        }
+    
+        return solution
+    }
+
     getBorderGap = () => this.borderGap;
+
+    getConfig = () => ({
+        borderGap: this.borderGap,
+        density: this.density,
+        direction: this.direction,
+        patronType: this.patronType,
+        size: this.size
+    });
 
     getDensity = () => this.density;
 
     getDirection = () => this.direction;
+
+    //if lower than probOne 1, else 0
+    getDot = () => Number(this.getProb(1) <= probOne);
 
     getPatronType = () => this.patronType;
 
     getSize = () => this.size;
 
     setBorderGap = (borderGap: boolean) => this.borderGap = borderGap;
+
+    setConfig = ({
+        borderGap = false,
+        density = DENSITY.HIGH,
+        direction = DIRECTION.HORIZONTAL,
+        patronType = PATRON_TYPE.ROUND,
+        size = SIZE.M
+    }: Partial<{
+        borderGap?: boolean;
+        density?: DensityType;
+        direction?: DirectionType;
+        patronType?: PatronType;
+        size?: sizeType;
+    }> = {}) => {
+        this.borderGap = borderGap;
+        this.density = density;
+        this.direction = direction;
+        this.patronType = patronType;
+        this.size = size;
+    }
 
     setDensity = (density: DensityType) => this.density = density;
 
@@ -433,9 +546,9 @@ let createButtInBackground = () => {
     // container.innerHTML += finalSVG
 };
 
-console.log({line});
-let p = new PatronGen();
+// console.log({line});
+// let p = new PatronGen();
 
- p.addDataToScreen(helperContainer!);
+//  p.addDataToScreen(helperContainer!);
 
-createRoundSquare();
+// createRoundSquare();
