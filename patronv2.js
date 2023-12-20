@@ -483,5 +483,5 @@ form.addEventListener('input', (event) => {
     };
     DICCTIONARY[target.name]();
     p.addDataToScreen(helperContainer);
-    p.createPatron(container);
+    // p.createPatron(container);
 });
