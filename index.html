@@ -17,12 +17,7 @@
         /* background-color: rgb(72, 12, 12); */
     }
 
-    #canvas {
-        width: 80vh;
-        height: 80vh;
-        background-color: beige;
-        /* image-rendering: pixelated; */
-    }
+
 
     body {
         display: flex;
@@ -46,8 +41,6 @@
         justify-content: center;
         align-items: center;
         flex-direction: column;
-        width: 100px;
-        height: 100px;
     }
 
     .span {
@@ -77,9 +70,17 @@
         /* stroke-dasharray: 5 10 15; */
     }
 
+    #data-wrapper {
+        background-color: #eaeaea1c;
+        position: absolute;
+        display: flex;
+        justify-content: center;
+        top: 0;
+        left: 0;
+        padding: 24px;
+    }
 
     #data-container {
-        position: absolute;
         display: flex;
         justify-content: center;
         /* align-items: center; */
@@ -140,6 +141,12 @@
         width: 100px;
         height: 100px;
     }
+
+    #container-to-display {
+        background-color: #eaeaea1c;
+        min-width: 600px;
+        min-height: 300px;
+    }
 </style>
 
 <body>
@@ -148,10 +155,9 @@
     <div id="container">
         <div id="helper-x"></div>
         <div id="helper-y"></div>
-        <canvas id="canvas" style="display: none">
-        </canvas>
         <span id="c-width" class="span" style="display: none">a</span>
         <span id="c-height" class="span" style="display: none">b</span>
+        <div id="container-to-display"></div>
         <!-- <svg>
             <line x1="0" y1="30" x2="500" y2="30" stroke-color="#f8a100" />
           </svg> -->
