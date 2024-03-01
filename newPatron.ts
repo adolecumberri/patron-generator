@@ -12,7 +12,9 @@ const DIRECTION = {
 } as const;
 
 const PATRON_TYPE = {
+    BUTT: "BUTT",
     ROUND: 'ROUND',
+    SQUARED: "SQUARED"
 } as const;
 
 const SIZE = {
@@ -96,6 +98,10 @@ class Patron {
 
     createPatron = (container: HTMLElement) => {
         container.innerHTML = '';
+        this.currentLineBinary = [0];
+        this.currentLineProcessed = [];
+        this.strokeDasharray = '';
+        this.nextLineY = 0;
         /*
             heigh
             width
@@ -124,6 +130,7 @@ class Patron {
         // Linea LÓGICA. solo array de 1 y 0
         this.createLine();
         this.createSVGPatron();
+        console.log("HOASDASPOFJSORIAASDASDSDWJEPOI", this._direction)
         if(this._direction === DIRECTION.HORIZONTAL) {
             finalSVG += this.transformBinaryLineeToSVG(
                 0,
@@ -300,12 +307,12 @@ form.addEventListener('change', (event) => {
     DICCTIONARY[target.name as keyof typeof DICCTIONARY](); 
 
     p.createPatron(containerToDisplay as HTMLElement);
-    p.displayInfoInConsole();
+    // p.displayInfoInConsole();
 });
 
 function setUp() {
 
-    document.getElementById("Medium")!.setAttribute('checked', 'true');
+    document.getElementById("medium")!.setAttribute('checked', 'true');
     document.getElementById(DEFAULT_CONFIG.direction)!.setAttribute('checked', 'true');
     document.getElementById(DEFAULT_CONFIG.patronType)!.setAttribute('checked', 'true');
     document.getElementById("M")!.setAttribute('checked', 'true');
