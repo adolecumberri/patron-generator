@@ -1,4 +1,17 @@
 
+/**
+ * TODO:
+ * test lines:
+ * 1,1,0,0,1,1
+ * 1,1,0,1,1,
+ * 1,0,1,1,
+ * 1,0,1,
+ * 0,1,0,1,
+ * 0,1,0
+ * 0,0,1,0,0,
+ * 0,0,1,1,0,0
+ */
+
 
 const DENSITY = {
     LOW: 50,
@@ -12,9 +25,9 @@ const DIRECTION = {
 } as const;
 
 const PATRON_TYPE = {
-    BUTT: "BUTT",
-    ROUND: 'ROUND',
-    SQUARED: "SQUARED"
+    BUTT: "butt",
+    ROUND: 'round',
+    SQUARED: "square"
 } as const;
 
 const SIZE = {
@@ -39,16 +52,16 @@ const DEFAULT_CONFIG:
     borderGap: boolean,
     density: keyof typeof DENSITY,
     direction: keyof typeof DIRECTION,
-    patronType: keyof typeof PATRON_TYPE,
+    patronType:  typeof PATRON_TYPE[keyof typeof PATRON_TYPE],
     size: keyof typeof SIZE,
     oneProb: number,
     strokeWeight: number,
 } = {
     borderGap: false,
     density: 'MEDIUM',
-    direction: DIRECTION.HORIZONTAL,
+    direction: DIRECTION.VERTICAL,
     patronType: PATRON_TYPE.ROUND,
-    size: "M",
+    size: "S",
     oneProb: Number(0.15),
     strokeWeight: Number(8),
 };
@@ -56,7 +69,7 @@ const DEFAULT_CONFIG:
 class Patron {
     _density: keyof typeof DENSITY = DEFAULT_CONFIG.density;
     _direction:  keyof typeof DIRECTION = DEFAULT_CONFIG.direction;
-    _patronType: keyof typeof PATRON_TYPE = DEFAULT_CONFIG.patronType;
+    _patronType: typeof PATRON_TYPE[keyof typeof PATRON_TYPE] = DEFAULT_CONFIG.patronType;
     _size: keyof typeof SIZE = DEFAULT_CONFIG.size;
     
     stats: {
@@ -64,6 +77,7 @@ class Patron {
         oneProb: number;
         numberOfDots: number;
         directionReference: 'offsetHeight' | 'offsetWidth';
+        sizeReference: 'offsetHeight' | 'offsetWidth';
         dotSize: number;
         strokeColor: string;
         lineGap: number;
@@ -72,20 +86,43 @@ class Patron {
         oneProb: 0,
         numberOfDots: 0,
         directionReference: 'offsetHeight',
+        sizeReference: 'offsetWidth',
         dotSize: 0,
         strokeColor: '#f8a100',
         lineGap: 0,
     };
 
-    currentLineBinary: number[] = [0];
-    currentLineProcessed: number[] = [];
-    strokeDasharray: string = '';
+    currentLineBinary: number[] = [
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        1,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1
+    ];
+    strokeDasharray: number[] = [];
     nextLineY: number = 0;
+    hasBorder: boolean = false;
 
     constructor(config: { 
         density: keyof typeof DENSITY, 
         direction: keyof typeof DIRECTION,
-        patronType: keyof typeof PATRON_TYPE,
+        patronType: typeof PATRON_TYPE[keyof typeof PATRON_TYPE],
         size: keyof typeof SIZE,
     }) {
         this.density = config.density;
@@ -98,9 +135,8 @@ class Patron {
 
     createPatron = (container: HTMLElement) => {
         container.innerHTML = '';
-        this.currentLineBinary = [0];
-        this.currentLineProcessed = [];
-        this.strokeDasharray = '';
+        // this.currentLineBinary = [];
+        // this.strokeDasharray = [];
         this.nextLineY = 0;
         /*
             heigh
@@ -115,38 +151,56 @@ class Patron {
             height="${container.offsetHeight}px" 
             width="${container.offsetWidth}px"
         >`;
-        console.log(this.stats.directionReference);
-
+       
         //how many point will a line have
-        console.warn("aaaa",SIZE[this.size])
         this.stats.dotSize = Math.round(
             (container[this.stats.directionReference] * (SIZE[this.size] / 100) ) *10
             ) /10;
             
         this.stats.numberOfDots = Math.round( (container[this.stats.directionReference] / this.stats.dotSize ) * 10) / 10; 
         this.stats.lineGap = this.stats.dotSize;
-        this.nextLineY = this.stats.dotSize;
+        this.nextLineY = this.stats.dotSize / 2;
 
-        // Linea LÓGICA. solo array de 1 y 0
-        this.createLine();
-        this.createSVGPatron();
-        console.log("HOASDASPOFJSORIAASDASDSDWJEPOI", this._direction)
-        if(this._direction === DIRECTION.HORIZONTAL) {
-            finalSVG += this.transformBinaryLineeToSVG(
-                0,
-                this.nextLineY,
-                container.offsetWidth,
-                this.nextLineY
-            );
-        } else {
-            finalSVG += this.transformBinaryLineeToSVG(
-                this.nextLineY,
-                0,
-                this.nextLineY,
-                container.offsetHeight
-            );
+        let maxPatronSize = container[this.stats.sizeReference]; //width o Height
+        let currentPatronSize = this.stats.dotSize;
+
+            console.log({
+                maxPatronSize, 
+                currentPatronSize
+            })
+
+        for(let i = 0; maxPatronSize > currentPatronSize && i < 1; i++){
+            // this.currentLineBinary = [];
+            // this.strokeDasharray = [];
+
+
+            // this.createLine();
+
+            this.createSVGPatron();
+            
+            if(this._direction === DIRECTION.HORIZONTAL) {
+                finalSVG += this.transformBinaryLineeToSVG(
+                    0,
+                    this.nextLineY,
+                    container.offsetWidth,
+                    this.nextLineY
+                );
+            } else {
+                finalSVG += this.transformBinaryLineeToSVG(
+                    this.nextLineY,
+                    0,
+                    this.nextLineY,
+                    container.offsetHeight
+                );
+            }
+
+            //update nextLineY
+            this.nextLineY += this.stats.dotSize + this.stats.lineGap;
+        
+            currentPatronSize += this.stats.dotSize + this.stats.lineGap;
+            console.log(currentPatronSize);
+
         }
-       
 
         //closing svg
         finalSVG += '</svg>'
@@ -159,38 +213,61 @@ class Patron {
 
     createSVGPatron = () => {
 
-        let oldValue = this.currentLineBinary[0]; //siempre es 0
-        let newValue = this.currentLineBinary[1];
+        let oldValue;
+        let newValue;
 
         //the first zero has to be added to the solution
-        let solution: number[] = [this.stats.dotSize];
+        let solution: number[] = [];
 
         
         // index paralelo para la solucion.
-        let currentIndex = 1;
-        for (let i = currentIndex; i < this.currentLineBinary.length; i++) {
+        let currentIndex = 0;
+        for (let i = 0; i < this.currentLineBinary.length; i++) {
+            oldValue = newValue;
             newValue = this.currentLineBinary[i];
 
-            //same value Ej: 0,0 o 1,1
-            if(newValue !== oldValue) { 
-                oldValue = newValue;
-                currentIndex++;
-
-                solution[currentIndex - 1] = this.stats.dotSize; 
-            } else {
-                solution[currentIndex - 1] += this.stats.dotSize;
-            
+            //if the array starts at 0, the solution has to have a 0(value) at position 0(index).
+            if(oldValue === undefined && newValue === 0){
+                solution.push(0);
+                continue;
             }
-        }
-        this.currentLineProcessed = solution;
+
+
+            if(newValue === oldValue){
+                solution[currentIndex] += this.stats.dotSize;
+            } else {
+                //IN THIS CASE, ARE THERE 2 CORRECTIONS, THE FIRST AND THE LAST
+                // A LONELY ONE CAN BE CORRECTE 2 TIMES.
+
+                
+                solution.push(this.stats.dotSize);
+                
+                if(this.hasBorder && oldValue === 1) {
+                    // [1, 0] situation
+                    // previous value correction
+                    solution[currentIndex - 1] -= this.stats.dotSize / 2;
+                    solution[currentIndex] += this.stats.dotSize / 2
+                }
+                    
+                if( this.hasBorder && newValue === 1) {
+                    // [0,1] situation
+                    // current value correction
+                    solution[currentIndex - 1] += this.stats.dotSize / 2
+                    solution[currentIndex] -= this.stats.dotSize / 2;
+                }    
+                    
+                    //avanzo el index
+                    currentIndex++;
+                }
+            }
+        this.strokeDasharray = solution;
        
     }
 
     createLine = () => {
         this.currentLineBinary = [];
-        this.currentLineBinary[0] = 1;
         
-        for (let i = 1; i < this.stats.numberOfDots; i++) {
+        for (let i = 0; i < this.stats.numberOfDots; i++) {
             if (this.currentLineBinary[i] === undefined) {
                 this.currentLineBinary[i] = this.getDot();
             }
@@ -198,11 +275,7 @@ class Patron {
     }
 
     transformBinaryLineeToSVG = (x1: number, y1: number, x2: number, y2: number) => {
-        this.strokeDasharray = '';
 
-        this.currentLineProcessed.forEach((value, i) => {
-            this.strokeDasharray += `${value && this.stats.dotSize}${i !== this.currentLineProcessed.length - 1 ? ' ' : ''}`
-        });
 
         let newSvgLine = `<line 
                     background-color="#eaeaea"
@@ -212,8 +285,8 @@ class Patron {
                     y2="${y2}" 
                     stroke="${this.stats.strokeColor}"
                     stroke-width="${this.stats.dotSize}px"
-                    stroke-dasharray="${this.currentLineProcessed}"
-                    stroke-linecap="butt"
+                    stroke-dasharray="${this.strokeDasharray}"
+                    stroke-linecap="${this.patronType}"
                     />`;
 
         // this.nextLineY += this.stats.dotSize + this.stats.lineGap;
@@ -249,10 +322,16 @@ class Patron {
         this.stats.directionReference = direction === DIRECTION.HORIZONTAL 
         ? 'offsetWidth' 
         : 'offsetHeight';
+        // direccion horizontal, usas el hefi
+        this.stats.sizeReference = direction === DIRECTION.HORIZONTAL
+        ? 'offsetHeight'
+        : 'offsetWidth';
 
         this._direction = direction;
     }
-    set patronType(patronType:  keyof typeof PATRON_TYPE ) {
+    set patronType(patronType:  typeof PATRON_TYPE[keyof typeof PATRON_TYPE] ) {
+        
+        this.hasBorder = patronType !== 'butt';
         this._patronType = patronType;
     }
     set size(size: keyof typeof SIZE) {
@@ -273,8 +352,7 @@ class Patron {
             dotSize: this.stats.dotSize,	
             directionReference: this.stats.directionReference,
             currentLineBinary: this.currentLineBinary.toString(),
-            strokeDasharray: this.strokeDasharray,
-            currentLineProcessed: this.currentLineProcessed.toString(),
+            strokeDasharray: this.strokeDasharray.toString(),
 
         });
     }
@@ -300,7 +378,7 @@ form.addEventListener('change', (event) => {
     const DICCTIONARY = {
         'density': ()=> p.density = target.value as keyof typeof DENSITY,
         'direction': () => p.direction = target.value as keyof typeof DIRECTION,
-        'patronType': () => p.patronType = target.value as keyof typeof PATRON_TYPE,
+        'patronType': () => p.patronType = target.value as typeof PATRON_TYPE[keyof typeof PATRON_TYPE],
         'size': () => p.size = target.value as keyof typeof SIZE,
     } as const;
 
@@ -315,7 +393,7 @@ function setUp() {
     document.getElementById("medium")!.setAttribute('checked', 'true');
     document.getElementById(DEFAULT_CONFIG.direction)!.setAttribute('checked', 'true');
     document.getElementById(DEFAULT_CONFIG.patronType)!.setAttribute('checked', 'true');
-    document.getElementById("M")!.setAttribute('checked', 'true');
+    document.getElementById("S")!.setAttribute('checked', 'true');
     
     p.createPatron(containerToDisplay as HTMLElement);
     p.displayInfoInConsole();
