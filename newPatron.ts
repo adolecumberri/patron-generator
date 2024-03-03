@@ -92,29 +92,8 @@ class Patron {
         lineGap: 0,
     };
 
-    currentLineBinary: number[] = [
-        0,
-        0,
-        0,
-        1,
-        1,
-        0,
-        0,
-        1,
-        1,
-        1,
-        0,
-        1,
-        1,
-        1,
-        1,
-        0,
-        0,
-        1,
-        1,
-        0,
-        1
-    ];
+    savedLine: number[][] = [];
+    currentLineBinary: number[] = [];
     strokeDasharray: number[] = [];
     nextLineY: number = 0;
     hasBorder: boolean = false;
@@ -167,14 +146,33 @@ class Patron {
             console.log({
                 maxPatronSize, 
                 currentPatronSize
-            })
+            });
 
-        for(let i = 0; maxPatronSize > currentPatronSize && i < 1; i++){
-            // this.currentLineBinary = [];
-            // this.strokeDasharray = [];
+            // let testLines = [
+            //     [1,1,0,0,1,1],
+            //     [1,1,0,1,1],
+            //     [1,0,1,1],
+            //     [1,0,1],
+            //     [0,1,0,1],
+            //     [0,1,0],
+            //     [0,0,1,0,0],
+            //     [0,0,1,1,0,0],
+            //     [1,0,1,0,1],
+            //     [1,0,1,0],
+            //     [1,0,0,1,0,0],
+            //     [1,0,0,1,1,0,0]
+            // ]
+            // maxPatronSize > currentPatronSize 
+        for(let i = 0; maxPatronSize > currentPatronSize ; i++){
+            
+            this.savedLine.push(this.currentLineBinary);
+            this.currentLineBinary = [];
+            this.strokeDasharray = [];
 
 
-            // this.createLine();
+            // this.currentLineBinary = testLines[i]
+
+            this.createLine();
 
             this.createSVGPatron();
             
@@ -227,11 +225,21 @@ class Patron {
             newValue = this.currentLineBinary[i];
 
             //if the array starts at 0, the solution has to have a 0(value) at position 0(index).
-            if(oldValue === undefined && newValue === 0){
-                solution.push(0);
+            if(oldValue === undefined){
+
+                if(!this.hasBorder && newValue === 0){
+                    solution.push(0);
+                    solution.push(15);
+                    currentIndex++;
+                    continue;
+                }
+
+                solution.push(
+                    this.hasBorder ? this.stats.dotSize / 2 : this.stats.dotSize 
+                );
+                
                 continue;
             }
-
 
             if(newValue === oldValue){
                 solution[currentIndex] += this.stats.dotSize;
@@ -241,7 +249,9 @@ class Patron {
 
                 
                 solution.push(this.stats.dotSize);
-                
+                //avanzo el index
+                currentIndex++;
+
                 if(this.hasBorder && oldValue === 1) {
                     // [1, 0] situation
                     // previous value correction
@@ -256,8 +266,6 @@ class Patron {
                     solution[currentIndex] -= this.stats.dotSize / 2;
                 }    
                     
-                    //avanzo el index
-                    currentIndex++;
                 }
             }
         this.strokeDasharray = solution;
@@ -268,6 +276,10 @@ class Patron {
         this.currentLineBinary = [];
         
         for (let i = 0; i < this.stats.numberOfDots; i++) {
+            if( i === 0 && this.hasBorder){
+                this.currentLineBinary[i] = 1;
+                continue;
+            }
             if (this.currentLineBinary[i] === undefined) {
                 this.currentLineBinary[i] = this.getDot();
             }
