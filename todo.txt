@@ -1,0 +1,11 @@
+
+- [] Choose direction (towards) //top, right, bottom, left
+- [] Reuse patron
+- [] DotSize as value // Ej: 4px, 3%, S, M, L
+- [] Irregular size // max, min
+- [] BottomAlwaysPainted (start on 1) //true, false
+- [] Add GAP // number = dotSize * gap 
+- [] Refactorizar la creacion del dot array en 2 funciones, con y sin bordes.
+- [] 
+
+
