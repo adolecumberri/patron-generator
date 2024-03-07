@@ -12,10 +12,12 @@
  */
 
 const DENSITY = {
+    VERY_LOW: 35,
     LOW: 50,
     MEDIUM: 65,
     HIGH: 85,
-} as const;
+    VERY_HIGH: 95,
+} as const; // this is a % that represents the probability of a 1 in the array (a dot)
 
 const DIRECTION = {
     HORIZONTAL: "HORIZONTAL",
@@ -33,7 +35,7 @@ const SIZE = {
     S: 2,
     M: 5,
     L: 7,
-} as const;
+} as const; //this is a % of the container size
 
 const GAP = {
     NONE: 0,
@@ -49,15 +51,13 @@ const DEFAULT_CONFIG: {
     patronType: (typeof PATRON_TYPE)[keyof typeof PATRON_TYPE];
     size: keyof typeof SIZE;
     oneProb: number;
-    strokeWeight: number;
 } = {
     borderGap: false,
     density: "MEDIUM",
-    direction: DIRECTION.VERTICAL,
+    direction: DIRECTION.HORIZONTAL,
     patronType: PATRON_TYPE.ROUND,
     size: "S",
     oneProb: Number(0.15),
-    strokeWeight: Number(8),
 };
 
 class Patron {
@@ -66,6 +66,9 @@ class Patron {
     _patronType: (typeof PATRON_TYPE)[keyof typeof PATRON_TYPE] =
         DEFAULT_CONFIG.patronType;
     _size: keyof typeof SIZE = DEFAULT_CONFIG.size;
+    _maxRange: number = -1;
+    _minRange: number = -1;
+    _incorrectRange: boolean = false;
 
     stats: {
         zeroProb: number;
@@ -112,24 +115,12 @@ class Patron {
         container.innerHTML = "";
         this.nextLineY = 0;
 
-
-
         let svgLines = "";
-
-        console.log({
-            containerSize: container[this.stats.directionReference],
-            directionReference: this.stats.directionReference,
-            direction: this._direction,
-        })
 
         //how many point will a line have
         this.stats.dotSize = this.round(container[this.stats.directionReference] * (SIZE[this.size] / 100));
-
-
-        this.stats.numberOfDots =   this.round(container[this.stats.directionReference] / this.stats.dotSize);
         this.stats.lineGap = this.stats.dotSize;
        
-
         let maxPatronSize = container[this.stats.sizeReference]; //width o Height
         let currentPatronSize = this.stats.dotSize;
         let marginGap = 0;
@@ -140,20 +131,19 @@ class Patron {
         while (!overFlowX) {
             if ((testPatronSize + this.stats.dotSize + this.stats.lineGap) >= maxPatronSize) {
                 marginGap = this.round((maxPatronSize - testPatronSize) / 2);
-                // overFlowX = true;
-                break;
+                overFlowX = true;
             } else {
                 testPatronSize += this.stats.dotSize + this.stats.lineGap;
             }
         }
 
         this.nextLineY = this.round(this.stats.dotSize / 2) + marginGap;
-
-        for (let i = 0; maxPatronSize > currentPatronSize || !overFlowX; i++) {
+        overFlowX = false;
+        for (let i = 0; maxPatronSize > currentPatronSize  && !overFlowX && i < 1; i++) {
             this.currentLineBinary = [];
             this.strokeDasharray = [];
 
-            this.createLine();
+            this.createLine(container);
 
             if (this.hasBorder) {
                 this.createSVGPatronWithBorder();
@@ -179,18 +169,13 @@ class Patron {
 
             if ((currentPatronSize + this.stats.dotSize + this.stats.lineGap) >= maxPatronSize) {
                 marginGap = this.round((maxPatronSize - currentPatronSize) / 2);
-                // overFlowX = true;
-                break;
+                overFlowX = true;
             } else {
                 currentPatronSize += this.stats.dotSize + this.stats.lineGap;
                 //update nextLineY
                 this.nextLineY += this.round(this.stats.dotSize + this.stats.lineGap);
             }
-
-
-
         }
-
 
         let finalSVG = this.direction === "HORIZONTAL" ? `<svg 
             version="1.1" 
@@ -239,8 +224,6 @@ class Patron {
             solution.push(this.stats.dotSize / 2);
         }
 
-
-
         for (let i = 0; i < this.currentLineBinary.length; i++) {
             oldValue = newValue;
             newValue = this.currentLineBinary[i];
@@ -281,8 +264,9 @@ class Patron {
         let solution: number[] = [];
         let currentIndex = 0;
 
+        
         //border factor correction.
-        solution.push(this.stats.dotSize / 2);
+        solution.push(0);
 
         for (let i = 0; i < this.currentLineBinary.length; i++) {
             oldValue = newValue;
@@ -347,8 +331,10 @@ class Patron {
         this.isSavingLastPatron && this.lastStrokeDasharrayPatern.push(solution);
     }
 
-    createLine = () => {
+    createLine = (container: HTMLElement) => {
         this.currentLineBinary = [];
+
+        this.stats.numberOfDots =   this.round(container[this.stats.directionReference] / this.stats.dotSize);
 
         for (let i = 0; i < this.stats.numberOfDots; i++) {
             if (i === 0 && this.hasBorder) {
@@ -398,6 +384,15 @@ class Patron {
     get direction() {
         return this._direction;
     }
+
+    get maxRange() {
+        return this._maxRange;
+    }
+
+    get minRange() {
+        return this._minRange;
+    }
+
     get patronType() {
         return this._patronType;
     }
@@ -416,15 +411,27 @@ class Patron {
         this._density = density;
     }
     set direction(direction: keyof typeof DIRECTION) {
-        // direccion horizontal, usa height de referencia
-        // direccion vertical usa width de referencia
+        // direccion horizontal, usa width de referencia
+        // direccion vertical usa height de referencia
         this.stats.directionReference =
             direction === DIRECTION.HORIZONTAL ? "offsetWidth" : "offsetHeight";
-        // direccion horizontal, usas el hefi
+        // 
         this.stats.sizeReference =
             direction === DIRECTION.HORIZONTAL ? "offsetHeight" : "offsetWidth";
 
         this._direction = direction;
+    }
+    set maxRange(maxRange: number) {
+        if(maxRange < this._minRange) {
+            this._incorrectRange = true;
+        }
+        this._maxRange = maxRange;
+    }
+    set minRange(minRange: number) {
+        if(minRange > this._maxRange) {
+            this._incorrectRange = true;
+        }
+        this._minRange = minRange;
     }
     set patronType(patronType: (typeof PATRON_TYPE)[keyof typeof PATRON_TYPE]) {
         this.hasBorder = patronType !== "butt";
@@ -449,18 +456,44 @@ class Patron {
             density: this.density,
             direction: this.direction,
             patronType: this.patronType,
+            directionReference: this.stats.directionReference,
+            max: this.maxRange,
+            min: this.minRange,
             size: this.size,
             prob1: this.stats.oneProb,
             prob0: this.stats.zeroProb,
             numberOfDots: this.stats.numberOfDots,
             dotSize: this.stats.dotSize,
-            directionReference: this.stats.directionReference,
             currentLineBinary: this.currentLineBinary.toString(),
             strokeDasharray: this.strokeDasharray.toString(),
         });
     };
 
+    //TODO: hacer y comprobar.
+    private loadNumberOfDots = (container: HTMLElement) => {
+        this.round(container[this.stats.directionReference] / this.stats.dotSize);
+    }    
+
     private round = (num: number, base: number = 10) => Math.round(num * base) / base;
+
+    private interpretValue = (value: string) => {
+        // Si el valor termina en '%', interpretarlo como porcentaje
+        if (value.endsWith('%')) {
+            let percentage = parseFloat(value);
+            // Aquí puedes hacer algo con el porcentaje
+            console.log(percentage / 100);
+        }
+        // Si el valor termina en 'px', interpretarlo como píxeles
+        else if (value.endsWith('px')) {
+            let pixels = parseInt(value);
+            // Aquí puedes hacer algo con los píxeles
+            console.log(pixels);
+        }
+        else {
+            throw new Error('El valor debe terminar en "%" o "px"');
+        }
+    }
+
 }
 
 let p = new Patron({
@@ -484,6 +517,13 @@ form.addEventListener("change", (event) => {
         (p.patronType =
             target.value as (typeof PATRON_TYPE)[keyof typeof PATRON_TYPE]),
         size: () => (p.size = target.value as keyof typeof SIZE),
+        range: () => {
+            if(target.getAttribute('data-type') === 'max') {
+                p.maxRange = Number(target.value);
+            } else {
+                p.minRange = Number(target.value);
+            }
+        },
     } as const;
 
     DICCTIONARY[target.name as keyof typeof DICCTIONARY]();

@@ -114,6 +114,7 @@
     }
 
     #form {
+        font-family: 9px;
         position:absolute;
         top:50%;
         left:0;
@@ -125,6 +126,7 @@
             margin-bottom: 16px;
             flex-wrap: wrap;
             gap: 4px;
+            width: 80%;
             label:first-child {
                 flex-basis: 100%;
                 border-bottom: 2px solid white;
@@ -133,6 +135,9 @@
                 border-left: 2px solid white;
                 margin-left: 4px;
                 padding-left: 8px
+            }
+            & > input[type="text"] {
+                color: black;
             }
         }
     }
@@ -149,7 +154,7 @@
     }
 </style>
 
-<body>
+<body id="body">
 
     <div id="helper-container"></div>
     <div id="container">
@@ -163,14 +168,25 @@
           </svg> -->
     </div>
     <form id="form">
+        <!-- <section>
+            <label>Irregular size (max/min)</label>
+            <label for="max">Max</label>
+            <input type="text" id="max" placeholder="max" name="range" data-type="max">
+            <label for="min">Min</label>
+            <input type="text" id="min" placeholder="min" name="range" data-type="min">
+        </section> -->
         <section>
             <label for="density">Density</label>
+            <label for="very_low">very_low</label>
+            <input type="radio" value="VERY_LOW" name="density" id="very_low">
             <label for="low">Low</label>
             <input type="radio" value="LOW" name="density" id="low">
             <label for="medium">Medium</label>
             <input type="radio" value="MEDIUM" name="density" id="medium">
             <label for="high">High</label>
             <input type="radio" value="HIGH" name="density" id="high">
+            <label for="very_high">Very High</label>
+            <input type="radio" value="VERY_HIGH" name="density" id="very_high">
         </section>
         <section>
             <label for="direction">Direction</label>
