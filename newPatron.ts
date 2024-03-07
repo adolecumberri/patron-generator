@@ -1,15 +1,4 @@
-/**
- * TODO:
- * test lines:
- * 1,1,0,0,1,1
- * 1,1,0,1,1,
- * 1,0,1,1,
- * 1,0,1,
- * 0,1,0,1,
- * 0,1,0
- * 0,0,1,0,0,
- * 0,0,1,1,0,0
- */
+
 
 const DENSITY = {
     VERY_LOW: 35,
@@ -31,10 +20,11 @@ const PATRON_TYPE = {
 } as const;
 
 const SIZE = {
-    XS: 1,
-    S: 2,
-    M: 5,
-    L: 7,
+    XS: 3,
+    S: 4,
+    M: 6,
+    L: 9,
+    XL: 12,
 } as const; //this is a % of the container size
 
 const GAP = {
@@ -118,7 +108,9 @@ class Patron {
         let svgLines = "";
 
         //how many point will a line have
-        this.stats.dotSize = this.round(container[this.stats.directionReference] * (SIZE[this.size] / 100));
+        this.stats.numberOfDots =   this.round(container[this.stats.directionReference] / SIZE[this.size]);
+        // this.stats.dotSize = this.round(container[this.stats.directionReference] * (SIZE[this.size] / 100)); //used if size is a % of the directionReference
+        this.stats.dotSize = SIZE[this.size];
         this.stats.lineGap = this.stats.dotSize;
        
         let maxPatronSize = container[this.stats.sizeReference]; //width o Height
@@ -139,7 +131,7 @@ class Patron {
 
         this.nextLineY = this.round(this.stats.dotSize / 2) + marginGap;
         overFlowX = false;
-        for (let i = 0; maxPatronSize > currentPatronSize  && !overFlowX && i < 1; i++) {
+        for (let i = 0; maxPatronSize > currentPatronSize  && !overFlowX ; i++) {
             this.currentLineBinary = [];
             this.strokeDasharray = [];
 
@@ -334,7 +326,7 @@ class Patron {
     createLine = (container: HTMLElement) => {
         this.currentLineBinary = [];
 
-        this.stats.numberOfDots =   this.round(container[this.stats.directionReference] / this.stats.dotSize);
+       
 
         for (let i = 0; i < this.stats.numberOfDots; i++) {
             if (i === 0 && this.hasBorder) {

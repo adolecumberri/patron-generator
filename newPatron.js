@@ -1,16 +1,4 @@
 "use strict";
-/**
- * TODO:
- * test lines:
- * 1,1,0,0,1,1
- * 1,1,0,1,1,
- * 1,0,1,1,
- * 1,0,1,
- * 0,1,0,1,
- * 0,1,0
- * 0,0,1,0,0,
- * 0,0,1,1,0,0
- */
 const DENSITY = {
     VERY_LOW: 35,
     LOW: 50,
@@ -28,10 +16,11 @@ const PATRON_TYPE = {
     SQUARED: "square",
 };
 const SIZE = {
-    XS: 1,
-    S: 2,
-    M: 5,
-    L: 7,
+    XS: 3,
+    S: 4,
+    M: 6,
+    L: 9,
+    XL: 12,
 }; //this is a % of the container size
 const GAP = {
     NONE: 0,
@@ -78,7 +67,9 @@ class Patron {
             this.nextLineY = 0;
             let svgLines = "";
             //how many point will a line have
-            this.stats.dotSize = this.round(container[this.stats.directionReference] * (SIZE[this.size] / 100));
+            this.stats.numberOfDots = this.round(container[this.stats.directionReference] / SIZE[this.size]);
+            // this.stats.dotSize = this.round(container[this.stats.directionReference] * (SIZE[this.size] / 100)); //used if size is a % of the directionReference
+            this.stats.dotSize = SIZE[this.size];
             this.stats.lineGap = this.stats.dotSize;
             let maxPatronSize = container[this.stats.sizeReference]; //width o Height
             let currentPatronSize = this.stats.dotSize;
@@ -97,7 +88,7 @@ class Patron {
             }
             this.nextLineY = this.round(this.stats.dotSize / 2) + marginGap;
             overFlowX = false;
-            for (let i = 0; maxPatronSize > currentPatronSize && !overFlowX && i < 1; i++) {
+            for (let i = 0; maxPatronSize > currentPatronSize && !overFlowX; i++) {
                 this.currentLineBinary = [];
                 this.strokeDasharray = [];
                 this.createLine(container);
@@ -256,7 +247,6 @@ class Patron {
         };
         this.createLine = (container) => {
             this.currentLineBinary = [];
-            this.stats.numberOfDots = this.round(container[this.stats.directionReference] / this.stats.dotSize);
             for (let i = 0; i < this.stats.numberOfDots; i++) {
                 if (i === 0 && this.hasBorder) {
                     this.currentLineBinary[i] = 1;
