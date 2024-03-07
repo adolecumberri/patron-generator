@@ -3,9 +3,10 @@
 - [] Reuse patron
 - [] DotSize as value // Ej: 4px, 3%, S, M, L
 - [] Irregular size // max, min
-- [] BottomAlwaysPainted (start on 1) //true, false
-- [] Add GAP // number = dotSize * gap 
-- [] Refactorizar la creacion del dot array en 2 funciones, con y sin bordes.
+- [/] BottomAlwaysPainted (start on 1) 
+//true, false. Can´t be done on patrons with border
+- [x] Add GAP // number = dotSize * gap 
+- [x] Refactorizar la creacion del dot array en 2 funciones, con y sin bordes.
 - [] 
 
 

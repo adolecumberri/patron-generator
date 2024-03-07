@@ -17,18 +17,19 @@ const DENSITY = {
     HIGH: 85,
 };
 const DIRECTION = {
-    HORIZONTAL: 'HORIZONTAL',
-    VERTICAL: 'VERTICAL',
+    HORIZONTAL: "HORIZONTAL",
+    VERTICAL: "VERTICAL",
 };
 const PATRON_TYPE = {
     BUTT: "butt",
-    ROUND: 'round',
-    SQUARED: "square"
+    ROUND: "round",
+    SQUARED: "square",
 };
 const SIZE = {
-    S: 5,
-    M: 10,
-    L: 20,
+    XS: 1,
+    S: 2,
+    M: 5,
+    L: 7,
 };
 const GAP = {
     NONE: 0,
@@ -38,7 +39,7 @@ const GAP = {
 };
 const DEFAULT_CONFIG = {
     borderGap: false,
-    density: 'MEDIUM',
+    density: "MEDIUM",
     direction: DIRECTION.VERTICAL,
     patronType: PATRON_TYPE.ROUND,
     size: "S",
@@ -55,105 +56,121 @@ class Patron {
             zeroProb: 0,
             oneProb: 0,
             numberOfDots: 0,
-            directionReference: 'offsetHeight',
-            sizeReference: 'offsetWidth',
+            directionReference: "offsetHeight",
+            sizeReference: "offsetWidth",
             dotSize: 0,
-            strokeColor: '#f8a100',
+            strokeColor: "#f8a100",
             lineGap: 0,
         };
-        this.savedLine = [];
         this.currentLineBinary = [];
         this.strokeDasharray = [];
         this.nextLineY = 0;
         this.hasBorder = false;
+        this._isSavingLastPatron = false;
+        this.lastLineBinaryPatern = [];
+        this.lastStrokeDasharrayPatern = [];
         this.createPatron = (container) => {
-            container.innerHTML = '';
-            // this.currentLineBinary = [];
-            // this.strokeDasharray = [];
+            container.innerHTML = "";
             this.nextLineY = 0;
-            /*
-                heigh
-                width
-            */
-            let finalSVG = `<svg 
+            let svgLines = "";
+            console.log({
+                containerSize: container[this.stats.directionReference],
+                directionReference: this.stats.directionReference,
+                direction: this._direction,
+            });
+            //how many point will a line have
+            this.stats.dotSize = this.round(container[this.stats.directionReference] * (SIZE[this.size] / 100));
+            this.stats.numberOfDots = this.round(container[this.stats.directionReference] / this.stats.dotSize);
+            this.stats.lineGap = this.stats.dotSize;
+            let maxPatronSize = container[this.stats.sizeReference]; //width o Height
+            let currentPatronSize = this.stats.dotSize;
+            let marginGap = 0;
+            // check if should or not have a gap to center the patron
+            let overFlowX = false;
+            let testPatronSize = currentPatronSize;
+            while (!overFlowX) {
+                if ((testPatronSize + this.stats.dotSize + this.stats.lineGap) >= maxPatronSize) {
+                    marginGap = this.round((maxPatronSize - testPatronSize) / 2);
+                    // overFlowX = true;
+                    break;
+                }
+                else {
+                    testPatronSize += this.stats.dotSize + this.stats.lineGap;
+                }
+            }
+            this.nextLineY = this.round(this.stats.dotSize / 2) + marginGap;
+            for (let i = 0; maxPatronSize > currentPatronSize || !overFlowX; i++) {
+                this.currentLineBinary = [];
+                this.strokeDasharray = [];
+                this.createLine();
+                if (this.hasBorder) {
+                    this.createSVGPatronWithBorder();
+                }
+                else {
+                    this.createSVGPatronWithoutBorder();
+                }
+                if (this._direction === DIRECTION.HORIZONTAL) {
+                    svgLines += this.transformBinaryLineeToSVG(0, this.nextLineY, container.offsetWidth, this.nextLineY);
+                }
+                else {
+                    svgLines += this.transformBinaryLineeToSVG(this.nextLineY, 0, this.nextLineY, container.offsetHeight);
+                }
+                if ((currentPatronSize + this.stats.dotSize + this.stats.lineGap) >= maxPatronSize) {
+                    marginGap = this.round((maxPatronSize - currentPatronSize) / 2);
+                    // overFlowX = true;
+                    break;
+                }
+                else {
+                    currentPatronSize += this.stats.dotSize + this.stats.lineGap;
+                    //update nextLineY
+                    this.nextLineY += this.round(this.stats.dotSize + this.stats.lineGap);
+                }
+            }
+            let finalSVG = this.direction === "HORIZONTAL" ? `<svg 
+            version="1.1" 
+            id="Layer_1" 
+            xmlns="http://www.w3.org/2000/svg" 
+            xml:space="preserve" 
+            height="${currentPatronSize + marginGap * 2}px" 
+            width="${container.offsetWidth}px"
+        >` :
+                `<svg 
             version="1.1" 
             id="Layer_1" 
             xmlns="http://www.w3.org/2000/svg" 
             xml:space="preserve" 
             height="${container.offsetHeight}px" 
-            width="${container.offsetWidth}px"
+            width="${currentPatronSize + marginGap * 2}px"
         >`;
-            //how many point will a line have
-            this.stats.dotSize = Math.round((container[this.stats.directionReference] * (SIZE[this.size] / 100)) * 10) / 10;
-            this.stats.numberOfDots = Math.round((container[this.stats.directionReference] / this.stats.dotSize) * 10) / 10;
-            this.stats.lineGap = this.stats.dotSize;
-            this.nextLineY = this.stats.dotSize / 2;
-            let maxPatronSize = container[this.stats.sizeReference]; //width o Height
-            let currentPatronSize = this.stats.dotSize;
-            console.log({
-                maxPatronSize,
-                currentPatronSize
-            });
-            // let testLines = [
-            //     [1,1,0,0,1,1],
-            //     [1,1,0,1,1],
-            //     [1,0,1,1],
-            //     [1,0,1],
-            //     [0,1,0,1],
-            //     [0,1,0],
-            //     [0,0,1,0,0],
-            //     [0,0,1,1,0,0],
-            //     [1,0,1,0,1],
-            //     [1,0,1,0],
-            //     [1,0,0,1,0,0],
-            //     [1,0,0,1,1,0,0]
-            // ]
-            // maxPatronSize > currentPatronSize 
-            for (let i = 0; maxPatronSize > currentPatronSize; i++) {
-                this.savedLine.push(this.currentLineBinary);
-                this.currentLineBinary = [];
-                this.strokeDasharray = [];
-                // this.currentLineBinary = testLines[i]
-                this.createLine();
-                this.createSVGPatron();
-                if (this._direction === DIRECTION.HORIZONTAL) {
-                    finalSVG += this.transformBinaryLineeToSVG(0, this.nextLineY, container.offsetWidth, this.nextLineY);
-                }
-                else {
-                    finalSVG += this.transformBinaryLineeToSVG(this.nextLineY, 0, this.nextLineY, container.offsetHeight);
-                }
-                //update nextLineY
-                this.nextLineY += this.stats.dotSize + this.stats.lineGap;
-                currentPatronSize += this.stats.dotSize + this.stats.lineGap;
-                console.log(currentPatronSize);
-            }
+            //added lines
+            finalSVG += svgLines;
             //closing svg
-            finalSVG += '</svg>';
+            finalSVG += "</svg>";
             let encoded = window.btoa(finalSVG);
             // element.style.content =  `url('data:image/svg+xml;base64,${encoded}')`;
             container.innerHTML += finalSVG;
         };
         this.createSVGPatron = () => {
             let oldValue;
-            let newValue;
-            //the first zero has to be added to the solution
+            let newValue = this.currentLineBinary[0];
             let solution = [];
-            // index paralelo para la solucion.
             let currentIndex = 0;
+            //default Values:
+            if (!this.hasBorder && this.currentLineBinary[0] === 0) {
+                solution.push(0);
+                solution.push(this.stats.dotSize);
+                currentIndex++;
+            }
+            if (!this.hasBorder && this.currentLineBinary[0] === 1) {
+                solution.push(this.stats.dotSize);
+            }
+            if (this.hasBorder) {
+                solution.push(this.stats.dotSize / 2);
+            }
             for (let i = 0; i < this.currentLineBinary.length; i++) {
                 oldValue = newValue;
                 newValue = this.currentLineBinary[i];
                 //if the array starts at 0, the solution has to have a 0(value) at position 0(index).
-                if (oldValue === undefined) {
-                    if (!this.hasBorder && newValue === 0) {
-                        solution.push(0);
-                        solution.push(15);
-                        currentIndex++;
-                        continue;
-                    }
-                    solution.push(this.hasBorder ? this.stats.dotSize / 2 : this.stats.dotSize);
-                    continue;
-                }
                 if (newValue === oldValue) {
                     solution[currentIndex] += this.stats.dotSize;
                 }
@@ -179,6 +196,67 @@ class Patron {
             }
             this.strokeDasharray = solution;
         };
+        this.createSVGPatronWithBorder = () => {
+            let oldValue;
+            let newValue = this.currentLineBinary[0];
+            let solution = [];
+            let currentIndex = 0;
+            //border factor correction.
+            solution.push(this.stats.dotSize / 2);
+            for (let i = 0; i < this.currentLineBinary.length; i++) {
+                oldValue = newValue;
+                newValue = this.currentLineBinary[i];
+                if (newValue === oldValue) {
+                    solution[currentIndex] += this.stats.dotSize;
+                }
+                else {
+                    solution.push(this.stats.dotSize);
+                    currentIndex++;
+                    if (oldValue === 1) {
+                        // [1, 0] situation: previous value correction
+                        solution[currentIndex - 1] -= this.stats.dotSize / 2;
+                        solution[currentIndex] += this.stats.dotSize / 2;
+                    }
+                    if (newValue === 1) {
+                        // [0,1] situation: current value correction
+                        solution[currentIndex - 1] += this.stats.dotSize / 2;
+                        solution[currentIndex] -= this.stats.dotSize / 2;
+                    }
+                }
+            }
+            solution = solution.map(v => this.round(v));
+            this.strokeDasharray = solution;
+            this.isSavingLastPatron && this.lastStrokeDasharrayPatern.push(solution);
+        };
+        this.createSVGPatronWithoutBorder = () => {
+            let oldValue;
+            let newValue = this.currentLineBinary[0];
+            let solution = [];
+            let currentIndex = 0;
+            // CORRECTION FOR THE FIRST VALUE
+            if (this.currentLineBinary[0] === 0) {
+                solution.push(0);
+                solution.push(this.stats.dotSize);
+                currentIndex++;
+            }
+            else {
+                solution.push(this.stats.dotSize);
+            }
+            for (let i = 0; i < this.currentLineBinary.length; i++) {
+                oldValue = newValue;
+                newValue = this.currentLineBinary[i];
+                if (newValue === oldValue) {
+                    solution[currentIndex] += this.stats.dotSize;
+                }
+                else {
+                    solution.push(this.stats.dotSize);
+                    currentIndex++;
+                }
+            }
+            solution = solution.map(v => this.round(v));
+            this.strokeDasharray = solution;
+            this.isSavingLastPatron && this.lastStrokeDasharrayPatern.push(solution);
+        };
         this.createLine = () => {
             this.currentLineBinary = [];
             for (let i = 0; i < this.stats.numberOfDots; i++) {
@@ -190,8 +268,13 @@ class Patron {
                     this.currentLineBinary[i] = this.getDot();
                 }
             }
+            this.isSavingLastPatron && this.lastLineBinaryPatern.push(this.currentLineBinary);
         };
         this.transformBinaryLineeToSVG = (x1, y1, x2, y2) => {
+            console.log({
+                x1,
+                x2
+            });
             let newSvgLine = `<line 
                     background-color="#eaeaea"
                     x1="${x1}" 
@@ -223,6 +306,7 @@ class Patron {
                 strokeDasharray: this.strokeDasharray.toString(),
             });
         };
+        this.round = (num, base = 10) => Math.round(num * base) / base;
         this.density = config.density;
         this.direction = config.direction;
         this.patronType = config.patronType;
@@ -240,6 +324,9 @@ class Patron {
     get size() {
         return this._size;
     }
+    get isSavingLastPatron() {
+        return this._isSavingLastPatron;
+    }
     set density(density) {
         this.stats.oneProb = DENSITY[density];
         this.stats.zeroProb = 100 - this.stats.oneProb;
@@ -248,21 +335,26 @@ class Patron {
     set direction(direction) {
         // direccion horizontal, usa height de referencia
         // direccion vertical usa width de referencia
-        this.stats.directionReference = direction === DIRECTION.HORIZONTAL
-            ? 'offsetWidth'
-            : 'offsetHeight';
+        this.stats.directionReference =
+            direction === DIRECTION.HORIZONTAL ? "offsetWidth" : "offsetHeight";
         // direccion horizontal, usas el hefi
-        this.stats.sizeReference = direction === DIRECTION.HORIZONTAL
-            ? 'offsetHeight'
-            : 'offsetWidth';
+        this.stats.sizeReference =
+            direction === DIRECTION.HORIZONTAL ? "offsetHeight" : "offsetWidth";
         this._direction = direction;
     }
     set patronType(patronType) {
-        this.hasBorder = patronType !== 'butt';
+        this.hasBorder = patronType !== "butt";
         this._patronType = patronType;
     }
     set size(size) {
         this._size = size;
+    }
+    set isSavingLastPatron(isSavingLastPatron) {
+        if (isSavingLastPatron) {
+            this.lastLineBinaryPatern = [];
+            this.lastStrokeDasharrayPatern = [];
+        }
+        this._isSavingLastPatron = isSavingLastPatron;
     }
 }
 let p = new Patron({
@@ -271,27 +363,32 @@ let p = new Patron({
     patronType: DEFAULT_CONFIG.patronType,
     size: DEFAULT_CONFIG.size,
 });
-let form = document.getElementById('form');
-let containerToDisplay = document.getElementById('container-to-display');
-let helperX = document.getElementById('helper-x');
-let helperY = document.getElementById('helper-y');
-form.addEventListener('change', (event) => {
+let form = document.getElementById("form");
+let containerToDisplay = document.getElementById("container-to-display");
+let helperX = document.getElementById("helper-x");
+let helperY = document.getElementById("helper-y");
+form.addEventListener("change", (event) => {
     const target = event.target;
     const DICCTIONARY = {
-        'density': () => p.density = target.value,
-        'direction': () => p.direction = target.value,
-        'patronType': () => p.patronType = target.value,
-        'size': () => p.size = target.value,
+        density: () => (p.density = target.value),
+        direction: () => (p.direction = target.value),
+        patronType: () => (p.patronType =
+            target.value),
+        size: () => (p.size = target.value),
     };
     DICCTIONARY[target.name]();
     p.createPatron(containerToDisplay);
     // p.displayInfoInConsole();
 });
 function setUp() {
-    document.getElementById("medium").setAttribute('checked', 'true');
-    document.getElementById(DEFAULT_CONFIG.direction).setAttribute('checked', 'true');
-    document.getElementById(DEFAULT_CONFIG.patronType).setAttribute('checked', 'true');
-    document.getElementById("S").setAttribute('checked', 'true');
+    document.getElementById("medium").setAttribute("checked", "true");
+    document
+        .getElementById(DEFAULT_CONFIG.direction)
+        .setAttribute("checked", "true");
+    document
+        .getElementById(DEFAULT_CONFIG.patronType)
+        .setAttribute("checked", "true");
+    document.getElementById("S").setAttribute("checked", "true");
     p.createPatron(containerToDisplay);
     p.displayInfoInConsole();
     helperX.innerText = containerToDisplay.offsetWidth.toString();
