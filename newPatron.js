@@ -7,8 +7,10 @@ const DENSITY = {
     VERY_HIGH: 95,
 }; // this is a % that represents the probability of a 1 in the array (a dot)
 const DIRECTION = {
-    HORIZONTAL: "HORIZONTAL",
-    VERTICAL: "VERTICAL",
+    TOP: "TOP",
+    BOTTOM: "BOTTOM",
+    RIGHT: "RIGHT",
+    LEFT: "LEFT",
 };
 const PATRON_TYPE = {
     BUTT: "butt",
@@ -31,7 +33,7 @@ const GAP = {
 const DEFAULT_CONFIG = {
     borderGap: false,
     density: "MEDIUM",
-    direction: DIRECTION.HORIZONTAL,
+    direction: DIRECTION.RIGHT,
     patronType: PATRON_TYPE.ROUND,
     size: "S",
     oneProb: Number(0.15),
@@ -67,12 +69,6 @@ class Patron {
             container.innerHTML = "";
             this.nextLineY = 0;
             let svgLines = "";
-            // console.log({
-            //     creatingPatron: this._creatingPatron,
-            //     reuseLastPatron: this._reuseLastPatron,
-            //     patron: this.lastBinaryPatron,
-            //     binary: this.currentLineBinary
-            // })
             //how many point will a line have
             this.stats.numberOfDots = this.round(container[this.stats.directionReference] / SIZE[this.size]);
             // this.stats.dotSize = this.round(container[this.stats.directionReference] * (SIZE[this.size] / 100)); //used if size is a % of the directionReference
@@ -115,11 +111,17 @@ class Patron {
                 else {
                     this.createSVGPatronWithoutBorder();
                 }
-                if (this._direction === DIRECTION.HORIZONTAL) {
+                if (this._direction === DIRECTION.TOP) {
+                    svgLines += this.transformBinaryLineeToSVG(this.nextLineY, container.offsetHeight, this.nextLineY, 0);
+                }
+                else if (this.direction === DIRECTION.BOTTOM) {
+                    svgLines += this.transformBinaryLineeToSVG(this.nextLineY, 0, this.nextLineY, container.offsetHeight);
+                }
+                else if (this._direction === DIRECTION.RIGHT) {
                     svgLines += this.transformBinaryLineeToSVG(0, this.nextLineY, container.offsetWidth, this.nextLineY);
                 }
-                else {
-                    svgLines += this.transformBinaryLineeToSVG(this.nextLineY, 0, this.nextLineY, container.offsetHeight);
+                else if (this._direction === DIRECTION.LEFT) {
+                    svgLines += this.transformBinaryLineeToSVG(container.offsetWidth, this.nextLineY, 0, this.nextLineY);
                 }
                 if ((currentPatronSize + this.stats.dotSize + this.stats.lineGap) >= maxPatronSize) {
                     marginGap = this.round((maxPatronSize - currentPatronSize) / 2);
@@ -132,7 +134,7 @@ class Patron {
                 }
             }
             this._creatingPatron = false; //Stop creating patron. (if it´s on true it resets.)
-            let finalSVG = this.direction === "HORIZONTAL" ? `<svg 
+            let finalSVG = this.direction === DIRECTION.LEFT || this.direction === DIRECTION.RIGHT ? `<svg 
             version="1.1" 
             id="Layer_1" 
             xmlns="http://www.w3.org/2000/svg" 
@@ -372,10 +374,10 @@ class Patron {
         // direccion horizontal, usa width de referencia
         // direccion vertical usa height de referencia
         this.stats.directionReference =
-            direction === DIRECTION.HORIZONTAL ? "offsetWidth" : "offsetHeight";
+            direction === DIRECTION.LEFT || direction === DIRECTION.RIGHT ? "offsetWidth" : "offsetHeight";
         // 
         this.stats.sizeReference =
-            direction === DIRECTION.HORIZONTAL ? "offsetHeight" : "offsetWidth";
+            direction === DIRECTION.LEFT || direction === DIRECTION.RIGHT ? "offsetHeight" : "offsetWidth";
         this._direction = direction;
     }
     set maxRange(maxRange) {
@@ -438,14 +440,14 @@ form.addEventListener("change", (event) => {
     // p.displayInfoInConsole();
 });
 function setUp() {
-    document.getElementById("medium").setAttribute("checked", "true");
+    document.getElementById(DEFAULT_CONFIG.density).setAttribute("checked", "true");
     document
         .getElementById(DEFAULT_CONFIG.direction)
         .setAttribute("checked", "true");
     document
         .getElementById(DEFAULT_CONFIG.patronType)
         .setAttribute("checked", "true");
-    document.getElementById("S").setAttribute("checked", "true");
+    document.getElementById(DEFAULT_CONFIG.size).setAttribute("checked", "true");
     document.getElementById('save').setAttribute('checked', 'true');
     p.createPatron(containerToDisplay);
     p.displayInfoInConsole();
