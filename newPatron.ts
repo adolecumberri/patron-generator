@@ -41,6 +41,7 @@ const DEFAULT_CONFIG: {
     patronType: (typeof PATRON_TYPE)[keyof typeof PATRON_TYPE];
     size: keyof typeof SIZE;
     oneProb: number;
+    reuseLastPatron: boolean;
 } = {
     borderGap: false,
     density: "MEDIUM",
@@ -48,6 +49,7 @@ const DEFAULT_CONFIG: {
     patronType: PATRON_TYPE.ROUND,
     size: "S",
     oneProb: Number(0.15),
+    reuseLastPatron: true,
 };
 
 class Patron {
@@ -60,6 +62,7 @@ class Patron {
     _minRange: number = -1;
     _incorrectRange: boolean = false;
 
+
     stats: {
         zeroProb: number;
         oneProb: number;
@@ -70,31 +73,31 @@ class Patron {
         strokeColor: string;
         lineGap: number;
     } = {
-            zeroProb: 0,
-            oneProb: 0,
-            numberOfDots: 0,
-            directionReference: "offsetHeight",
-            sizeReference: "offsetWidth",
-            dotSize: 0,
-            strokeColor: "#f8a100",
-            lineGap: 0,
-        };
+        zeroProb: 0,
+        oneProb: 0,
+        numberOfDots: 0,
+        directionReference: "offsetHeight",
+        sizeReference: "offsetWidth",
+        dotSize: 0,
+        strokeColor: "#f8a100",
+        lineGap: 0,
+    };
 
     currentLineBinary: number[] = [];
     strokeDasharray: number[] = [];
     nextLineY: number = 0;
     hasBorder: boolean = false;
 
-    _isSavingLastPatron: boolean = false;
-    lastLineBinaryPatern: number[][] = [];
-    lastStrokeDasharrayPatern: number[][] = [];
+    _creatingPatron: boolean = false;
+    _reuseLastPatron: boolean = false;
+    lastBinaryPatron: number[][] = [[]];
 
     constructor(config: {
         density: keyof typeof DENSITY;
         direction: keyof typeof DIRECTION;
         patronType: (typeof PATRON_TYPE)[keyof typeof PATRON_TYPE];
         size: keyof typeof SIZE;
-    }) {
+    } = DEFAULT_CONFIG) {
         this.density = config.density;
         this.direction = config.direction;
         this.patronType = config.patronType;
@@ -104,9 +107,13 @@ class Patron {
     createPatron = (container: HTMLElement) => {
         container.innerHTML = "";
         this.nextLineY = 0;
-
         let svgLines = "";
-
+        // console.log({
+        //     creatingPatron: this._creatingPatron,
+        //     reuseLastPatron: this._reuseLastPatron,
+        //     patron: this.lastBinaryPatron,
+        //     binary: this.currentLineBinary
+        // })
         //how many point will a line have
         this.stats.numberOfDots =   this.round(container[this.stats.directionReference] / SIZE[this.size]);
         // this.stats.dotSize = this.round(container[this.stats.directionReference] * (SIZE[this.size] / 100)); //used if size is a % of the directionReference
@@ -135,7 +142,16 @@ class Patron {
             this.currentLineBinary = [];
             this.strokeDasharray = [];
 
-            this.createLine(container);
+            if(this.reuseLastPatron && !this._creatingPatron ) {
+                this.restoreLastPatron(i);
+                if(!this.currentLineBinary) break; // if undefined,there was a "wrong" behavior.
+            } else {
+                this.createLine(i);
+            }
+
+            console.log({
+                binary: this.currentLineBinary
+            })
 
             if (this.hasBorder) {
                 this.createSVGPatronWithBorder();
@@ -168,6 +184,8 @@ class Patron {
                 this.nextLineY += this.round(this.stats.dotSize + this.stats.lineGap);
             }
         }
+
+        this._creatingPatron = false; //Stop creating patron. (if it´s on true it resets.)
 
         let finalSVG = this.direction === "HORIZONTAL" ? `<svg 
             version="1.1" 
@@ -252,6 +270,9 @@ class Patron {
 
     createSVGPatronWithBorder = () => {
         let oldValue;
+        if(!this.currentLineBinary) {
+         console.log(this.currentLineBinary)
+        }
         let newValue = this.currentLineBinary[0];
         let solution: number[] = [];
         let currentIndex = 0;
@@ -287,7 +308,6 @@ class Patron {
         solution = solution.map(v => this.round(v));
 
         this.strokeDasharray = solution;
-        this.isSavingLastPatron && this.lastStrokeDasharrayPatern.push(solution);
     }
 
     createSVGPatronWithoutBorder = () => {
@@ -320,13 +340,10 @@ class Patron {
         solution = solution.map(v => this.round(v));
 
         this.strokeDasharray = solution;
-        this.isSavingLastPatron && this.lastStrokeDasharrayPatern.push(solution);
     }
 
-    createLine = (container: HTMLElement) => {
+    createLine = (i: number) => {
         this.currentLineBinary = [];
-
-       
 
         for (let i = 0; i < this.stats.numberOfDots; i++) {
             if (i === 0 && this.hasBorder) {
@@ -338,7 +355,7 @@ class Patron {
             }
         }
 
-        this.isSavingLastPatron && this.lastLineBinaryPatern.push(this.currentLineBinary);
+        if(this._creatingPatron) this.lastBinaryPatron[i] = this.currentLineBinary;
     };
 
     transformBinaryLineeToSVG = (
@@ -347,10 +364,7 @@ class Patron {
         x2: number,
         y2: number
     ) => {
-        console.log({
-            x1,
-            x2
-        });
+
         let newSvgLine = `<line 
                     background-color="#eaeaea"
                     x1="${x1}" 
@@ -392,8 +406,8 @@ class Patron {
         return this._size;
     }
 
-    get isSavingLastPatron() {
-        return this._isSavingLastPatron;
+    get reuseLastPatron() {
+        return this._reuseLastPatron;
     }
 
     set density(density: keyof typeof DENSITY) {
@@ -433,13 +447,12 @@ class Patron {
         this._size = size;
     }
 
-    set isSavingLastPatron(isSavingLastPatron: boolean) {
-        if (isSavingLastPatron) {
-            this.lastLineBinaryPatern = [];
-            this.lastStrokeDasharrayPatern = [];
+    set reuseLastPatron(reuseLastPatron: boolean) {
+        if(reuseLastPatron){
+            //flag to save next patron
+            this._creatingPatron = true;
         }
-
-        this._isSavingLastPatron = isSavingLastPatron;
+        this._reuseLastPatron = reuseLastPatron;
     }
 
     displayInfoInConsole = () => {
@@ -460,6 +473,10 @@ class Patron {
             strokeDasharray: this.strokeDasharray.toString(),
         });
     };
+
+    restoreLastPatron = (i: number) => {
+        this.currentLineBinary = this.lastBinaryPatron[i];
+    }
 
     //TODO: hacer y comprobar.
     private loadNumberOfDots = (container: HTMLElement) => {
@@ -516,6 +533,7 @@ form.addEventListener("change", (event) => {
                 p.minRange = Number(target.value);
             }
         },
+        save: () => (p.reuseLastPatron = (target as HTMLInputElement).checked),
     } as const;
 
     DICCTIONARY[target.name as keyof typeof DICCTIONARY]();
@@ -533,6 +551,7 @@ function setUp() {
         .getElementById(DEFAULT_CONFIG.patronType)!
         .setAttribute("checked", "true");
     document.getElementById("S")!.setAttribute("checked", "true");
+    document.getElementById('save')!.setAttribute('checked', 'true');
 
     p.createPatron(containerToDisplay as HTMLElement);
     p.displayInfoInConsole();

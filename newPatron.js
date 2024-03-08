@@ -35,9 +35,10 @@ const DEFAULT_CONFIG = {
     patronType: PATRON_TYPE.ROUND,
     size: "S",
     oneProb: Number(0.15),
+    reuseLastPatron: true,
 };
 class Patron {
-    constructor(config) {
+    constructor(config = DEFAULT_CONFIG) {
         this._density = DEFAULT_CONFIG.density;
         this._direction = DEFAULT_CONFIG.direction;
         this._patronType = DEFAULT_CONFIG.patronType;
@@ -59,13 +60,19 @@ class Patron {
         this.strokeDasharray = [];
         this.nextLineY = 0;
         this.hasBorder = false;
-        this._isSavingLastPatron = false;
-        this.lastLineBinaryPatern = [];
-        this.lastStrokeDasharrayPatern = [];
+        this._creatingPatron = false;
+        this._reuseLastPatron = false;
+        this.lastBinaryPatron = [[]];
         this.createPatron = (container) => {
             container.innerHTML = "";
             this.nextLineY = 0;
             let svgLines = "";
+            // console.log({
+            //     creatingPatron: this._creatingPatron,
+            //     reuseLastPatron: this._reuseLastPatron,
+            //     patron: this.lastBinaryPatron,
+            //     binary: this.currentLineBinary
+            // })
             //how many point will a line have
             this.stats.numberOfDots = this.round(container[this.stats.directionReference] / SIZE[this.size]);
             // this.stats.dotSize = this.round(container[this.stats.directionReference] * (SIZE[this.size] / 100)); //used if size is a % of the directionReference
@@ -91,7 +98,17 @@ class Patron {
             for (let i = 0; maxPatronSize > currentPatronSize && !overFlowX; i++) {
                 this.currentLineBinary = [];
                 this.strokeDasharray = [];
-                this.createLine(container);
+                if (this.reuseLastPatron && !this._creatingPatron) {
+                    this.restoreLastPatron(i);
+                    if (!this.currentLineBinary)
+                        break; // if undefined,there was a "wrong" behavior.
+                }
+                else {
+                    this.createLine(i);
+                }
+                console.log({
+                    binary: this.currentLineBinary
+                });
                 if (this.hasBorder) {
                     this.createSVGPatronWithBorder();
                 }
@@ -114,6 +131,7 @@ class Patron {
                     this.nextLineY += this.round(this.stats.dotSize + this.stats.lineGap);
                 }
             }
+            this._creatingPatron = false; //Stop creating patron. (if it´s on true it resets.)
             let finalSVG = this.direction === "HORIZONTAL" ? `<svg 
             version="1.1" 
             id="Layer_1" 
@@ -186,6 +204,9 @@ class Patron {
         };
         this.createSVGPatronWithBorder = () => {
             let oldValue;
+            if (!this.currentLineBinary) {
+                console.log(this.currentLineBinary);
+            }
             let newValue = this.currentLineBinary[0];
             let solution = [];
             let currentIndex = 0;
@@ -214,7 +235,6 @@ class Patron {
             }
             solution = solution.map(v => this.round(v));
             this.strokeDasharray = solution;
-            this.isSavingLastPatron && this.lastStrokeDasharrayPatern.push(solution);
         };
         this.createSVGPatronWithoutBorder = () => {
             let oldValue;
@@ -243,9 +263,8 @@ class Patron {
             }
             solution = solution.map(v => this.round(v));
             this.strokeDasharray = solution;
-            this.isSavingLastPatron && this.lastStrokeDasharrayPatern.push(solution);
         };
-        this.createLine = (container) => {
+        this.createLine = (i) => {
             this.currentLineBinary = [];
             for (let i = 0; i < this.stats.numberOfDots; i++) {
                 if (i === 0 && this.hasBorder) {
@@ -256,13 +275,10 @@ class Patron {
                     this.currentLineBinary[i] = this.getDot();
                 }
             }
-            this.isSavingLastPatron && this.lastLineBinaryPatern.push(this.currentLineBinary);
+            if (this._creatingPatron)
+                this.lastBinaryPatron[i] = this.currentLineBinary;
         };
         this.transformBinaryLineeToSVG = (x1, y1, x2, y2) => {
-            console.log({
-                x1,
-                x2
-            });
             let newSvgLine = `<line 
                     background-color="#eaeaea"
                     x1="${x1}" 
@@ -295,6 +311,9 @@ class Patron {
                 currentLineBinary: this.currentLineBinary.toString(),
                 strokeDasharray: this.strokeDasharray.toString(),
             });
+        };
+        this.restoreLastPatron = (i) => {
+            this.currentLineBinary = this.lastBinaryPatron[i];
         };
         //TODO: hacer y comprobar.
         this.loadNumberOfDots = (container) => {
@@ -341,8 +360,8 @@ class Patron {
     get size() {
         return this._size;
     }
-    get isSavingLastPatron() {
-        return this._isSavingLastPatron;
+    get reuseLastPatron() {
+        return this._reuseLastPatron;
     }
     set density(density) {
         this.stats.oneProb = DENSITY[density];
@@ -378,12 +397,12 @@ class Patron {
     set size(size) {
         this._size = size;
     }
-    set isSavingLastPatron(isSavingLastPatron) {
-        if (isSavingLastPatron) {
-            this.lastLineBinaryPatern = [];
-            this.lastStrokeDasharrayPatern = [];
+    set reuseLastPatron(reuseLastPatron) {
+        if (reuseLastPatron) {
+            //flag to save next patron
+            this._creatingPatron = true;
         }
-        this._isSavingLastPatron = isSavingLastPatron;
+        this._reuseLastPatron = reuseLastPatron;
     }
 }
 let p = new Patron({
@@ -412,6 +431,7 @@ form.addEventListener("change", (event) => {
                 p.minRange = Number(target.value);
             }
         },
+        save: () => (p.reuseLastPatron = target.checked),
     };
     DICCTIONARY[target.name]();
     p.createPatron(containerToDisplay);
@@ -426,6 +446,7 @@ function setUp() {
         .getElementById(DEFAULT_CONFIG.patronType)
         .setAttribute("checked", "true");
     document.getElementById("S").setAttribute("checked", "true");
+    document.getElementById('save').setAttribute('checked', 'true');
     p.createPatron(containerToDisplay);
     p.displayInfoInConsole();
     helperX.innerText = containerToDisplay.offsetWidth.toString();

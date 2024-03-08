@@ -1,6 +1,6 @@
 
 - [] Choose direction (towards) //top, right, bottom, left
-- [] Reuse patron
+- [x] Reuse patron
 - [] DotSize as value // Ej: 4px, 3%, S, M, L
 - [] Irregular size // max, min
 - [/] BottomAlwaysPainted (start on 1) 

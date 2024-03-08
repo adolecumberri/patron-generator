@@ -114,7 +114,7 @@
     }
 
     #form {
-        font-family: 9px;
+        font-size: 12px;
         position:absolute;
         top:50%;
         left:0;
@@ -136,7 +136,7 @@
                 margin-left: 4px;
                 padding-left: 8px
             }
-            & > input[type="text"] {
+            & > input[type="text"], & > input[type="button"] {
                 color: black;
             }
         }
@@ -175,6 +175,12 @@
             <label for="min">Min</label>
             <input type="text" id="min" placeholder="min" name="range" data-type="min">
         </section> -->
+        <section>
+            <label>Saved</label>
+            <label for="save">Save</label>
+            <input type="checkbox" id="save" name="save" >
+            <!-- <input type="button" value="Reuse" id="save-btn"> -->
+        </section>
         <section>
             <label for="density">Density</label>
             <label for="very_low">very_low</label>
