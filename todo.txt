@@ -1,8 +1,8 @@
 
-- [] Choose direction (towards) //top, right, bottom, left
+- [x] Choose direction (towards) //top, right, bottom, left
 - [x] Reuse patron
-- [] DotSize as value // Ej: 4px, 3%, S, M, L
-- [] Irregular size // max, min
+- [x] DotSize as value // Ej: 4px, 3%, S, M, L
+- [x] Irregular size // max, min
 - [/] BottomAlwaysPainted (start on 1) 
 //true, false. Can´t be done on patrons with border
 - [x] Add GAP // number = dotSize * gap 

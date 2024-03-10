@@ -13,9 +13,9 @@ const DIRECTION = {
     LEFT: "LEFT",
 };
 const PATRON_TYPE = {
-    BUTT: "butt",
-    ROUND: "round",
-    SQUARED: "square",
+    butt: "butt",
+    round: "round",
+    square: "square",
 };
 const SIZE = {
     XS: 3,
@@ -23,6 +23,7 @@ const SIZE = {
     M: 6,
     L: 9,
     XL: 12,
+    XXL: 15,
 }; //this is a % of the container size
 const GAP = {
     NONE: 0,
@@ -34,20 +35,28 @@ const DEFAULT_CONFIG = {
     borderGap: false,
     density: "MEDIUM",
     direction: DIRECTION.RIGHT,
-    patronType: PATRON_TYPE.ROUND,
-    size: "S",
+    patronType: PATRON_TYPE.round,
+    size: "M",
     oneProb: Number(0.15),
     reuseLastPatron: true,
+    customLineEnd: -1,
+    lineEndVariation: 0,
 };
 class Patron {
     constructor(config = DEFAULT_CONFIG) {
-        this._density = DEFAULT_CONFIG.density;
-        this._direction = DEFAULT_CONFIG.direction;
-        this._patronType = DEFAULT_CONFIG.patronType;
-        this._size = DEFAULT_CONFIG.size;
-        this._maxRange = -1;
-        this._minRange = -1;
-        this._incorrectRange = false;
+        this._density = "MEDIUM";
+        this._direction = "RIGHT";
+        this._patronType = "round";
+        this._size = {
+            value: 4,
+            isPercentage: false,
+        };
+        this._customLineEnd = {
+            value: -1,
+            isPercentage: false,
+            variation: 0,
+            lastUsedRange: [[]],
+        };
         this.stats = {
             zeroProb: 0,
             oneProb: 0,
@@ -62,17 +71,18 @@ class Patron {
         this.strokeDasharray = [];
         this.nextLineY = 0;
         this.hasBorder = false;
-        this._creatingPatron = false;
-        this._reuseLastPatron = false;
-        this.lastBinaryPatron = [[]];
+        this._reuseLastPatron = {
+            creatingPatron: false,
+            reuseLastPatron: false,
+            lastBinaryPatron: [[]]
+        };
         this.createPatron = (container) => {
             container.innerHTML = "";
             this.nextLineY = 0;
             let svgLines = "";
             //how many point will a line have
-            this.stats.numberOfDots = this.round(container[this.stats.directionReference] / SIZE[this.size]);
-            // this.stats.dotSize = this.round(container[this.stats.directionReference] * (SIZE[this.size] / 100)); //used if size is a % of the directionReference
-            this.stats.dotSize = SIZE[this.size];
+            this.stats.numberOfDots = this.round(container[this.stats.directionReference] / this.size);
+            this.stats.dotSize = this._size.isPercentage ? this.round(container[this.stats.directionReference] * this.size) : this.size;
             this.stats.lineGap = this.stats.dotSize;
             let maxPatronSize = container[this.stats.sizeReference]; //width o Height
             let currentPatronSize = this.stats.dotSize;
@@ -94,7 +104,7 @@ class Patron {
             for (let i = 0; maxPatronSize > currentPatronSize && !overFlowX; i++) {
                 this.currentLineBinary = [];
                 this.strokeDasharray = [];
-                if (this.reuseLastPatron && !this._creatingPatron) {
+                if (this.reuseLastPatron && !this._reuseLastPatron.creatingPatron) {
                     this.restoreLastPatron(i);
                     if (!this.currentLineBinary)
                         break; // if undefined,there was a "wrong" behavior.
@@ -102,9 +112,6 @@ class Patron {
                 else {
                     this.createLine(i);
                 }
-                console.log({
-                    binary: this.currentLineBinary
-                });
                 if (this.hasBorder) {
                     this.createSVGPatronWithBorder();
                 }
@@ -112,16 +119,16 @@ class Patron {
                     this.createSVGPatronWithoutBorder();
                 }
                 if (this._direction === DIRECTION.TOP) {
-                    svgLines += this.transformBinaryLineeToSVG(this.nextLineY, container.offsetHeight, this.nextLineY, 0);
+                    svgLines += this.transformBinaryLineeToSVG(this.nextLineY, this.getRange(container[this.stats.directionReference], i), this.nextLineY, 0);
                 }
                 else if (this.direction === DIRECTION.BOTTOM) {
-                    svgLines += this.transformBinaryLineeToSVG(this.nextLineY, 0, this.nextLineY, container.offsetHeight);
+                    svgLines += this.transformBinaryLineeToSVG(this.nextLineY, 0, this.nextLineY, this.getRange(container[this.stats.directionReference], i));
                 }
                 else if (this._direction === DIRECTION.RIGHT) {
-                    svgLines += this.transformBinaryLineeToSVG(0, this.nextLineY, container.offsetWidth, this.nextLineY);
+                    svgLines += this.transformBinaryLineeToSVG(0, this.nextLineY, this.getRange(container[this.stats.directionReference], i), this.nextLineY);
                 }
                 else if (this._direction === DIRECTION.LEFT) {
-                    svgLines += this.transformBinaryLineeToSVG(container.offsetWidth, this.nextLineY, 0, this.nextLineY);
+                    svgLines += this.transformBinaryLineeToSVG(this.getRange(container[this.stats.directionReference], i), this.nextLineY, 0, this.nextLineY);
                 }
                 if ((currentPatronSize + this.stats.dotSize + this.stats.lineGap) >= maxPatronSize) {
                     marginGap = this.round((maxPatronSize - currentPatronSize) / 2);
@@ -133,7 +140,7 @@ class Patron {
                     this.nextLineY += this.round(this.stats.dotSize + this.stats.lineGap);
                 }
             }
-            this._creatingPatron = false; //Stop creating patron. (if it´s on true it resets.)
+            this._reuseLastPatron.creatingPatron = false; //Stop creating patron. (if it´s on true it resets.)
             let finalSVG = this.direction === DIRECTION.LEFT || this.direction === DIRECTION.RIGHT ? `<svg 
             version="1.1" 
             id="Layer_1" 
@@ -277,8 +284,8 @@ class Patron {
                     this.currentLineBinary[i] = this.getDot();
                 }
             }
-            if (this._creatingPatron)
-                this.lastBinaryPatron[i] = this.currentLineBinary;
+            if (this._reuseLastPatron.creatingPatron)
+                this._reuseLastPatron.lastBinaryPatron[i] = this.currentLineBinary;
         };
         this.transformBinaryLineeToSVG = (x1, y1, x2, y2) => {
             let newSvgLine = `<line 
@@ -296,6 +303,29 @@ class Patron {
             return newSvgLine;
         };
         this.getDot = () => Number(Math.random() * 100 <= this.stats.oneProb);
+        /**
+         * gives a random range between minRange and MaxRangew based on the percentage of the container.
+         * OR fixed if _isRangePercentage is false.
+         */
+        this.getRange = (referenceSize, i) => {
+            if (this._customLineEnd.value === -1 && this._reuseLastPatron)
+                if (this._customLineEnd.value === -1)
+                    return referenceSize;
+            let value = this._customLineEnd.isPercentage ?
+                this.round(referenceSize * this._customLineEnd.value / 100)
+                : this._customLineEnd.value;
+            let min = Math.max(value - this._customLineEnd.variation, 0);
+            let max = Math.min(value + this._customLineEnd.variation, referenceSize);
+            return Math.random() * (max - min) + min;
+        };
+        this.resetRange = () => {
+            this._customLineEnd = {
+                value: -1,
+                isPercentage: false,
+                variation: 0,
+                lastUsedRange: [[]],
+            };
+        };
         this.displayInfoInConsole = () => {
             // console.clear();
             console.table({
@@ -303,8 +333,6 @@ class Patron {
                 direction: this.direction,
                 patronType: this.patronType,
                 directionReference: this.stats.directionReference,
-                max: this.maxRange,
-                min: this.minRange,
                 size: this.size,
                 prob1: this.stats.oneProb,
                 prob0: this.stats.zeroProb,
@@ -315,34 +343,16 @@ class Patron {
             });
         };
         this.restoreLastPatron = (i) => {
-            this.currentLineBinary = this.lastBinaryPatron[i];
-        };
-        //TODO: hacer y comprobar.
-        this.loadNumberOfDots = (container) => {
-            this.round(container[this.stats.directionReference] / this.stats.dotSize);
+            this.currentLineBinary = this._reuseLastPatron.lastBinaryPatron[i];
         };
         this.round = (num, base = 10) => Math.round(num * base) / base;
-        this.interpretValue = (value) => {
-            // Si el valor termina en '%', interpretarlo como porcentaje
-            if (value.endsWith('%')) {
-                let percentage = parseFloat(value);
-                // Aquí puedes hacer algo con el porcentaje
-                console.log(percentage / 100);
-            }
-            // Si el valor termina en 'px', interpretarlo como píxeles
-            else if (value.endsWith('px')) {
-                let pixels = parseInt(value);
-                // Aquí puedes hacer algo con los píxeles
-                console.log(pixels);
-            }
-            else {
-                throw new Error('El valor debe terminar en "%" o "px"');
-            }
-        };
-        this.density = config.density;
-        this.direction = config.direction;
-        this.patronType = config.patronType;
-        this.size = config.size;
+        this.density = config.density || DEFAULT_CONFIG.density;
+        this.direction = config.direction || DEFAULT_CONFIG.direction;
+        this.patronType = config.patronType || DEFAULT_CONFIG.patronType;
+        this.size = config.size || DEFAULT_CONFIG.size;
+        this.reuseLastPatron = config.reuseLastPatron || DEFAULT_CONFIG.reuseLastPatron;
+        this.customLineEnd = config.customLineEnd || DEFAULT_CONFIG.customLineEnd;
+        this.lineEndVariation = config.lineEndVariation || DEFAULT_CONFIG.lineEndVariation;
     }
     get density() {
         return this._density;
@@ -350,20 +360,25 @@ class Patron {
     get direction() {
         return this._direction;
     }
-    get maxRange() {
-        return this._maxRange;
+    get customLineEnd() {
+        return this._customLineEnd.value;
     }
-    get minRange() {
-        return this._minRange;
+    get lineEndVariation() {
+        return this._customLineEnd.variation;
     }
     get patronType() {
         return this._patronType;
     }
     get size() {
-        return this._size;
+        if (this._size.isPercentage) {
+            return this.round(this._size.value / 100);
+        }
+        else {
+            return this._size.value;
+        }
     }
     get reuseLastPatron() {
-        return this._reuseLastPatron;
+        return this._reuseLastPatron.reuseLastPatron;
     }
     set density(density) {
         this.stats.oneProb = DENSITY[density];
@@ -380,38 +395,52 @@ class Patron {
             direction === DIRECTION.LEFT || direction === DIRECTION.RIGHT ? "offsetHeight" : "offsetWidth";
         this._direction = direction;
     }
-    set maxRange(maxRange) {
-        if (maxRange < this._minRange) {
-            this._incorrectRange = true;
-        }
-        this._maxRange = maxRange;
+    set lineEndVariation(variation) {
+        this._customLineEnd.variation = variation;
     }
-    set minRange(minRange) {
-        if (minRange > this._maxRange) {
-            this._incorrectRange = true;
+    set customLineEnd(customLineEnd) {
+        if (typeof customLineEnd === 'number') {
+            this._customLineEnd.value = customLineEnd;
+            this._customLineEnd.isPercentage = false;
         }
-        this._minRange = minRange;
+        else if (customLineEnd.endsWith('%')) {
+            this._customLineEnd.isPercentage = true;
+            this._customLineEnd.value = parseFloat(customLineEnd);
+        }
+        else {
+            console.log('entro por defecto');
+            //default. gets value but is not a percentge
+            this._customLineEnd.value = parseFloat(customLineEnd);
+            this._customLineEnd.isPercentage = false;
+        }
     }
     set patronType(patronType) {
         this.hasBorder = patronType !== "butt";
         this._patronType = patronType;
     }
     set size(size) {
-        this._size = size;
+        if (size in SIZE) {
+            this._size.value = SIZE[size];
+        }
+        else {
+            if (size.endsWith('%')) {
+                this._size.isPercentage = true;
+            }
+            this._size.value = parseFloat(size);
+        }
     }
     set reuseLastPatron(reuseLastPatron) {
         if (reuseLastPatron) {
             //flag to save next patron
-            this._creatingPatron = true;
+            this._reuseLastPatron.creatingPatron = true;
         }
-        this._reuseLastPatron = reuseLastPatron;
+        this._reuseLastPatron.reuseLastPatron = reuseLastPatron;
     }
 }
 let p = new Patron({
-    density: DEFAULT_CONFIG.density,
-    direction: DEFAULT_CONFIG.direction,
-    patronType: DEFAULT_CONFIG.patronType,
-    size: DEFAULT_CONFIG.size,
+    size: "4px",
+    customLineEnd: "50%",
+    lineEndVariation: 100,
 });
 let form = document.getElementById("form");
 let containerToDisplay = document.getElementById("container-to-display");
@@ -426,12 +455,6 @@ form.addEventListener("change", (event) => {
             target.value),
         size: () => (p.size = target.value),
         range: () => {
-            if (target.getAttribute('data-type') === 'max') {
-                p.maxRange = Number(target.value);
-            }
-            else {
-                p.minRange = Number(target.value);
-            }
         },
         save: () => (p.reuseLastPatron = target.checked),
     };
@@ -452,6 +475,8 @@ function setUp() {
     p.createPatron(containerToDisplay);
     p.displayInfoInConsole();
     helperX.innerText = containerToDisplay.offsetWidth.toString();
+    helperX.style.width = (containerToDisplay === null || containerToDisplay === void 0 ? void 0 : containerToDisplay.offsetWidth) + "px";
     helperY.innerText = containerToDisplay.offsetHeight.toString();
+    helperY.style.height = (containerToDisplay === null || containerToDisplay === void 0 ? void 0 : containerToDisplay.offsetHeight) + "px";
 }
 setUp();
