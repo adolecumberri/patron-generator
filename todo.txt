@@ -5,9 +5,10 @@
 - [x] Irregular size // max, min
 - [/] BottomAlwaysPainted (start on 1) 
 //true, false. Can´t be done on patrons with border
-- [] Add GAP // number = dotSize * gap 
+- [x] Add GAP // number = dotSize * gap 
 - [x] Refactorizar la creacion del dot array en 2 funciones, con y sin bordes.
 - [x] Size valores fijos por px
 - [x] add dictionaries in the patron generator.
-
+- [] add max number of lines
+- [] add color
 
