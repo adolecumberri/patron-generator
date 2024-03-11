@@ -9,7 +9,7 @@ const DEFAULT_CONFIG = {
     patronType: "round",
     size: "M",
     oneProb: Number(0.15),
-    reuseLastPatron: true,
+    isReusingLastPatron: true,
     customLineEnd: -1,
     lineEndVariation: 0,
 };
@@ -61,11 +61,12 @@ class Patron {
         isPercentage: false,
     };
 
-    private _customLineEnd: {value: number, isPercentage: boolean, variation: number, lastUsedRange: number[][]} = {
+    private _customLineEnd = {
         value: -1,
         isPercentage: false,
         variation: 0,
-        lastUsedRange: [[]],
+        isVariationAPercentage: false,
+        lastUsedRange: [] as number[],
     };
 
     private stats: {
@@ -93,9 +94,9 @@ class Patron {
     private nextLineY: number = 0;
     private hasBorder: boolean = false;
 
-    private _reuseLastPatron: { creatingPatron: boolean, reuseLastPatron: boolean, lastBinaryPatron: number[][]} = {
-        creatingPatron: false,
-        reuseLastPatron: false,
+    private _isReusingLastPatron: { isCreatingPatron: boolean, isReusingLastPatron: boolean, lastBinaryPatron: number[][]} = {
+        isCreatingPatron: false,
+        isReusingLastPatron: false,
         lastBinaryPatron: [[]]
     }
 
@@ -139,7 +140,7 @@ class Patron {
             this.currentLineBinary = [];
             this.strokeDasharray = [];
 
-            if(this.reuseLastPatron && !this._reuseLastPatron.creatingPatron ) {
+            if(this.isReusingLastPatron && !this._isReusingLastPatron.isCreatingPatron ) {
                 this.restoreLastPatron(i);
                 if(!this.currentLineBinary) break; // if undefined,there was a "wrong" behavior.
             } else {
@@ -192,7 +193,7 @@ class Patron {
             }
         }
 
-        this._reuseLastPatron.creatingPatron = false; //Stop creating patron. (if it´s on true it resets.)
+        this._isReusingLastPatron.isCreatingPatron = false; //Stop creating patron. (if it´s on true it resets.)
 
         let finalSVG = this.direction === this.DIRECTION_VALUES.LEFT || this.direction === this.DIRECTION_VALUES.RIGHT ? `<svg 
             version="1.1" 
@@ -218,61 +219,6 @@ class Patron {
         let encoded = window.btoa(finalSVG);
         // element.style.content =  `url('data:image/svg+xml;base64,${encoded}')`;
         container.innerHTML += finalSVG;
-    };
-
-    private createSVGPatron = () => {
-        let oldValue;
-        let newValue = this.currentLineBinary[0];
-        let solution: number[] = [];
-        let currentIndex = 0;
-
-        //default Values:
-        if (!this.hasBorder && this.currentLineBinary[0] === 0) {
-            solution.push(0);
-            solution.push(this.stats.dotSize);
-            currentIndex++
-        }
-
-        if (!this.hasBorder && this.currentLineBinary[0] === 1) {
-            solution.push(this.stats.dotSize);
-        }
-
-        if (this.hasBorder) {
-            solution.push(this.stats.dotSize / 2);
-        }
-
-        for (let i = 0; i < this.currentLineBinary.length; i++) {
-            oldValue = newValue;
-            newValue = this.currentLineBinary[i];
-
-            //if the array starts at 0, the solution has to have a 0(value) at position 0(index).
-
-            if (newValue === oldValue) {
-                solution[currentIndex] += this.stats.dotSize;
-            } else {
-                //IN THIS CASE, ARE THERE 2 CORRECTIONS, THE FIRST AND THE LAST
-                // A LONELY ONE CAN BE CORRECTE 2 TIMES.
-
-                solution.push(this.stats.dotSize);
-                //avanzo el index
-                currentIndex++;
-
-                if (this.hasBorder && oldValue === 1) {
-                    // [1, 0] situation
-                    // previous value correction
-                    solution[currentIndex - 1] -= this.stats.dotSize / 2;
-                    solution[currentIndex] += this.stats.dotSize / 2;
-                }
-
-                if (this.hasBorder && newValue === 1) {
-                    // [0,1] situation
-                    // current value correction
-                    solution[currentIndex - 1] += this.stats.dotSize / 2;
-                    solution[currentIndex] -= this.stats.dotSize / 2;
-                }
-            }
-        }
-        this.strokeDasharray = solution;
     };
 
     private createSVGPatronWithBorder = () => {
@@ -362,7 +308,7 @@ class Patron {
             }
         }
 
-        if(this._reuseLastPatron.creatingPatron) this._reuseLastPatron.lastBinaryPatron[i] = this.currentLineBinary;
+        if(this._isReusingLastPatron.isCreatingPatron) this._isReusingLastPatron.lastBinaryPatron[i] = this.currentLineBinary;
     };
 
     private transformBinaryLineeToSVG = (
@@ -394,6 +340,7 @@ class Patron {
     get density() {
         return this._density;
     }
+
     get direction() {
         return this._direction;
     }
@@ -403,12 +350,13 @@ class Patron {
     }
 
     get lineEndVariation(): number {
-        return this._customLineEnd.variation;
+        return this._customLineEnd.value;
     }
 
     get patronType() {
         return this._patronType;
     }
+
     get size(): number {
         if(this._size.isPercentage) {
             return this.round(this._size.value / 100);
@@ -417,8 +365,8 @@ class Patron {
         }
     }
 
-    get reuseLastPatron() {
-        return this._reuseLastPatron.reuseLastPatron;
+    get isReusingLastPatron() {
+        return this._isReusingLastPatron.isReusingLastPatron;
     }
 
     set density(density: keyof typeof this.DENSITY_VALUES) {
@@ -427,6 +375,7 @@ class Patron {
 
         this._density = density;
     }
+
     set direction(direction: keyof typeof this.DIRECTION_VALUES) {
         // direccion horizontal, usa width de referencia
         // direccion vertical usa height de referencia
@@ -439,8 +388,18 @@ class Patron {
         this._direction = direction;
     }
 
-    set lineEndVariation(variation: number) {
-        this._customLineEnd.variation = variation;
+    set lineEndVariation(variation: number | `${number}%` | `${number}px`) {
+        if(typeof variation === 'number') {
+            this._customLineEnd.variation = variation;
+            this._customLineEnd.isVariationAPercentage = false;
+        } else if(variation.endsWith('%')) {
+            this._customLineEnd.isVariationAPercentage = true;
+            this._customLineEnd.variation = parseFloat(variation);
+        } else {
+            //default. gets value but is not a percentge
+            this._customLineEnd.variation = parseFloat(variation);
+            this._customLineEnd.isVariationAPercentage = false;
+        }
     }
 
     set customLineEnd(customLineEnd: number | `${number}%` | `${number}px`) {
@@ -476,12 +435,12 @@ class Patron {
 
     }
 
-    set reuseLastPatron(reuseLastPatron: boolean) {
-        if(reuseLastPatron){
+    set isReusingLastPatron(isReusingLastPatron: boolean) {
+        if(isReusingLastPatron){
             //flag to save next patron
-            this._reuseLastPatron.creatingPatron = true;
+            this._isReusingLastPatron.isCreatingPatron = true;
         }
-        this._reuseLastPatron.reuseLastPatron = reuseLastPatron;
+        this._isReusingLastPatron.isReusingLastPatron = isReusingLastPatron;
     }
 
     /**
@@ -489,28 +448,39 @@ class Patron {
      * OR fixed if _isRangePercentage is false.
      */
     private getRange = (referenceSize: number, i:number) => {
+        let solution = referenceSize;
 
-        if(this._customLineEnd.value === -1 && this._reuseLastPatron)
+        if(this._customLineEnd.value === -1) return solution;
 
-        if(this._customLineEnd.value === -1) return referenceSize;
+        let value = 0, min = 0,max = 0;
+        if(this._customLineEnd.isPercentage) {
+            value = this.round(referenceSize * this._customLineEnd.value / 100);
+            min = Math.max(value - this._customLineEnd.variation, 0);
+            max = Math.min(value + this._customLineEnd.variation, referenceSize);
+        } else {
+            value = this._customLineEnd.value;
+            min = Math.max(value - this._customLineEnd.variation, 0);
+            max = Math.min(value + this._customLineEnd.variation, referenceSize);
+        }
 
+        solution =  Math.random() * (max - min) + min
 
-        let value = this._customLineEnd.isPercentage ? 
-        this.round(referenceSize * this._customLineEnd.value / 100)
-        :  this._customLineEnd.value;
-        
-        let min = Math.max(value - this._customLineEnd.variation, 0);
-        let max = Math.min(value + this._customLineEnd.variation, referenceSize);
+        if(this.isReusingLastPatron && this._isReusingLastPatron.isCreatingPatron) this._customLineEnd.lastUsedRange[i] = solution;
+        if(this.isReusingLastPatron && !this._isReusingLastPatron.isCreatingPatron) solution = this._customLineEnd.lastUsedRange[i];
 
-        return Math.random() * (max - min) + min;
+        return solution;
     }
 
-    private resetRange = () => {
+    //
+    private getRangeByDotNumber = () => {}
+
+    resetRange = () => {
         this._customLineEnd = {
             value: -1,
             isPercentage: false,
             variation: 0,
-            lastUsedRange: [[]],
+            isVariationAPercentage: false,
+            lastUsedRange: [],
         }
     }
 
@@ -520,19 +490,17 @@ class Patron {
             density: this.density,
             direction: this.direction,
             patronType: this.patronType,
-            directionReference: this.stats.directionReference,
             size: this.size,
-            prob1: this.stats.oneProb,
-            prob0: this.stats.zeroProb,
-            numberOfDots: this.stats.numberOfDots,
-            dotSize: this.stats.dotSize,
-            currentLineBinary: this.currentLineBinary.toString(),
-            strokeDasharray: this.strokeDasharray.toString(),
+            oneProb: this.stats.oneProb,
+            isReusingLastPatron: this.isReusingLastPatron,
+            customLineEnd: this.customLineEnd + (this._customLineEnd.isPercentage ? "%" : "px"),
+            lineEndVariation: this.lineEndVariation + (this._customLineEnd.isPercentage ? "%" : "px"),
+            isPercentage: this._customLineEnd.isPercentage,
         });
     };
 
     private restoreLastPatron = (i: number) => {
-        this.currentLineBinary = this._reuseLastPatron.lastBinaryPatron[i];
+        this.currentLineBinary = this._isReusingLastPatron.lastBinaryPatron[i];
     }
 
     private round = (num: number, base: number = 10) => Math.round(num * base) / base;
@@ -543,7 +511,7 @@ let p = new Patron({
     density: "MEDIUM",
     direction: "RIGHT",
     patronType: "round",
-    reuseLastPatron: true,
+    isReusingLastPatron: true,
     size: "M",
     customLineEnd: "50%",
     lineEndVariation: 100,
@@ -562,7 +530,7 @@ form.addEventListener("change", (event) => {
         patronType: () => (p.patronType = value),
         size: () => (p.size = value),
         range: () => {},
-        save: () => p.reuseLastPatron = checked,
+        save: () => p.isReusingLastPatron = checked,
     } as const;
 
     DICCTIONARY[name as keyof typeof DICCTIONARY]();
