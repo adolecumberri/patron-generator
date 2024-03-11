@@ -1,57 +1,12 @@
 
 
-const DENSITY = {
-    VERY_LOW: 35,
-    LOW: 50,
-    MEDIUM: 65,
-    HIGH: 85,
-    VERY_HIGH: 95,
-} as const; // this is a % that represents the probability of a 1 in the array (a dot)
 
-const DIRECTION = {
-    TOP: "TOP",
-    BOTTOM: "BOTTOM",
-    RIGHT: "RIGHT",
-    LEFT: "LEFT",
-} as const;
 
-const PATRON_TYPE = {
-    butt: "butt",
-    round: "round",
-    square: "square",
-} as const;
-
-const SIZE = {
-    XS: 3,
-    S: 4,
-    M: 6,
-    L: 9,
-    XL: 12,
-    XXL: 15,
-} as const; //this is a % of the container size
-
-const GAP = {
-    NONE: 0,
-    S: 0,
-    M: 1,
-    L: 2,
-} as const;
-
-const DEFAULT_CONFIG: {
-    borderGap: boolean;
-    density: keyof typeof DENSITY;
-    direction: keyof typeof DIRECTION;
-    patronType: keyof typeof PATRON_TYPE;
-    size: keyof typeof SIZE | `${number}px` | `${number}%`;
-    oneProb: number;
-    reuseLastPatron: boolean;
-    customLineEnd: number | string;
-    lineEndVariation: number;
-} = {
+const DEFAULT_CONFIG = {
     borderGap: false,
     density: "MEDIUM",
-    direction: DIRECTION.RIGHT,
-    patronType: PATRON_TYPE.round,
+    direction: "RIGHT",
+    patronType: "round",
     size: "M",
     oneProb: Number(0.15),
     reuseLastPatron: true,
@@ -60,9 +15,47 @@ const DEFAULT_CONFIG: {
 };
 
 class Patron {
-    private _density: keyof typeof DENSITY = "MEDIUM";
-    private _direction: keyof typeof DIRECTION = "RIGHT";
-    private _patronType: (typeof PATRON_TYPE)[keyof typeof PATRON_TYPE] = "round";
+    private DENSITY_VALUES = {
+        VERY_LOW: 35,
+        LOW: 50,
+        MEDIUM: 65,
+        HIGH: 85,
+        VERY_HIGH: 95,
+    } as const; // this is a % that represents the probability of a 1 in the array (a dot)
+    
+    private DIRECTION_VALUES = {
+        TOP: "TOP",
+        BOTTOM: "BOTTOM",
+        RIGHT: "RIGHT",
+        LEFT: "LEFT",
+    } as const;
+    
+    private PATRON_TYPE_VALUES = {
+        butt: "butt",
+        round: "round",
+        square: "square",
+    } as const;
+    
+    private SIZE_VALUES = {
+        XS: 3,
+        S: 4,
+        M: 6,
+        L: 9,
+        XL: 12,
+        XXL: 15,
+    } as const; //this is a % of the container size
+    
+    private GAP_VALUES = {
+        NONE: 0,
+        S: 0,
+        M: 1,
+        L: 2,
+    } as const;
+
+
+    private _density: keyof typeof this.DENSITY_VALUES = "MEDIUM";
+    private _direction: keyof typeof this.DIRECTION_VALUES = "RIGHT";
+    private _patronType: (typeof this.PATRON_TYPE_VALUES)[keyof typeof this.PATRON_TYPE_VALUES] = "round";
     private _size: {value: number, isPercentage: boolean} = {
         value: 4,
         isPercentage: false,
@@ -75,7 +68,7 @@ class Patron {
         lastUsedRange: [[]],
     };
 
-    stats: {
+    private stats: {
         zeroProb: number;
         oneProb: number;
         numberOfDots: number;
@@ -95,26 +88,23 @@ class Patron {
         lineGap: 0,
     };
 
-    currentLineBinary: number[] = [];
-    strokeDasharray: number[] = [];
-    nextLineY: number = 0;
-    hasBorder: boolean = false;
+    private currentLineBinary: number[] = [];
+    private strokeDasharray: number[] = [];
+    private nextLineY: number = 0;
+    private hasBorder: boolean = false;
 
-    _reuseLastPatron: { creatingPatron: boolean, reuseLastPatron: boolean, lastBinaryPatron: number[][]} = {
+    private _reuseLastPatron: { creatingPatron: boolean, reuseLastPatron: boolean, lastBinaryPatron: number[][]} = {
         creatingPatron: false,
         reuseLastPatron: false,
         lastBinaryPatron: [[]]
     }
 
 
-    constructor(config: Partial< typeof DEFAULT_CONFIG> = DEFAULT_CONFIG) {
-        this.density = config.density || DEFAULT_CONFIG.density;
-        this.direction = config.direction || DEFAULT_CONFIG.direction;
-        this.patronType = config.patronType || DEFAULT_CONFIG.patronType;
-        this.size = config.size || DEFAULT_CONFIG.size;
-        this.reuseLastPatron = config.reuseLastPatron || DEFAULT_CONFIG.reuseLastPatron;
-        this.customLineEnd = config.customLineEnd || DEFAULT_CONFIG.customLineEnd;
-        this.lineEndVariation = config.lineEndVariation || DEFAULT_CONFIG.lineEndVariation;
+    constructor(config: Partial< Omit < Omit<Patron, "size">, "customLineEnd" > & {
+        size:  `${number}%` | `${number}px` | "M" | "XS" | "S" | "L" | "XL" | "XXL",
+        customLineEnd: number | `${number}%` | `${number}px`
+    }>) {
+        Object.assign(this, config);
     }
 
     createPatron = (container: HTMLElement) => {
@@ -162,28 +152,28 @@ class Patron {
                 this.createSVGPatronWithoutBorder();
             }
 
-            if( this._direction === DIRECTION.TOP ){
+            if( this._direction === this.DIRECTION_VALUES.TOP ){
                 svgLines += this.transformBinaryLineeToSVG(
                     this.nextLineY,
                     this.getRange(container[this.stats.directionReference], i),
                     this.nextLineY,
                     0,
                 );
-            } else if (this.direction === DIRECTION.BOTTOM) {
+            } else if (this.direction === this.DIRECTION_VALUES.BOTTOM) {
                 svgLines += this.transformBinaryLineeToSVG(
                     this.nextLineY,
                     0,
                     this.nextLineY,
                     this.getRange(container[this.stats.directionReference], i),
                 );
-            } else if (this._direction === DIRECTION.RIGHT) {
+            } else if (this._direction === this.DIRECTION_VALUES.RIGHT) {
                 svgLines += this.transformBinaryLineeToSVG(
                     0,
                     this.nextLineY,
                     this.getRange(container[this.stats.directionReference], i),
                     this.nextLineY
                 );
-            } else if (this._direction === DIRECTION.LEFT) {
+            } else if (this._direction === this.DIRECTION_VALUES.LEFT) {
                 svgLines += this.transformBinaryLineeToSVG(
                     this.getRange(container[this.stats.directionReference], i),
                     this.nextLineY,
@@ -204,7 +194,7 @@ class Patron {
 
         this._reuseLastPatron.creatingPatron = false; //Stop creating patron. (if it´s on true it resets.)
 
-        let finalSVG = this.direction === DIRECTION.LEFT || this.direction === DIRECTION.RIGHT ? `<svg 
+        let finalSVG = this.direction === this.DIRECTION_VALUES.LEFT || this.direction === this.DIRECTION_VALUES.RIGHT ? `<svg 
             version="1.1" 
             id="Layer_1" 
             xmlns="http://www.w3.org/2000/svg" 
@@ -230,7 +220,7 @@ class Patron {
         container.innerHTML += finalSVG;
     };
 
-    createSVGPatron = () => {
+    private createSVGPatron = () => {
         let oldValue;
         let newValue = this.currentLineBinary[0];
         let solution: number[] = [];
@@ -285,7 +275,7 @@ class Patron {
         this.strokeDasharray = solution;
     };
 
-    createSVGPatronWithBorder = () => {
+    private createSVGPatronWithBorder = () => {
         let oldValue;
         if(!this.currentLineBinary) {
          console.log(this.currentLineBinary)
@@ -327,7 +317,7 @@ class Patron {
         this.strokeDasharray = solution;
     }
 
-    createSVGPatronWithoutBorder = () => {
+    private createSVGPatronWithoutBorder = () => {
         let oldValue;
         let newValue = this.currentLineBinary[0];
         let solution: number[] = [];
@@ -359,7 +349,7 @@ class Patron {
         this.strokeDasharray = solution;
     }
 
-    createLine = (i: number) => {
+    private createLine = (i: number) => {
         this.currentLineBinary = [];
 
         for (let i = 0; i < this.stats.numberOfDots; i++) {
@@ -375,7 +365,7 @@ class Patron {
         if(this._reuseLastPatron.creatingPatron) this._reuseLastPatron.lastBinaryPatron[i] = this.currentLineBinary;
     };
 
-    transformBinaryLineeToSVG = (
+    private transformBinaryLineeToSVG = (
         x1: number,
         y1: number,
         x2: number,
@@ -399,7 +389,7 @@ class Patron {
         return newSvgLine;
     };
 
-    getDot = () => Number(Math.random() * 100 <= this.stats.oneProb);
+    private getDot = () => Number(Math.random() * 100 <= this.stats.oneProb);
 
     get density() {
         return this._density;
@@ -431,20 +421,20 @@ class Patron {
         return this._reuseLastPatron.reuseLastPatron;
     }
 
-    set density(density: keyof typeof DENSITY) {
-        this.stats.oneProb = DENSITY[density];
+    set density(density: keyof typeof this.DENSITY_VALUES) {
+        this.stats.oneProb = this.DENSITY_VALUES[density];
         this.stats.zeroProb = 100 - this.stats.oneProb;
 
         this._density = density;
     }
-    set direction(direction: keyof typeof DIRECTION) {
+    set direction(direction: keyof typeof this.DIRECTION_VALUES) {
         // direccion horizontal, usa width de referencia
         // direccion vertical usa height de referencia
         this.stats.directionReference =
-            direction === DIRECTION.LEFT || direction === DIRECTION.RIGHT ? "offsetWidth" : "offsetHeight";
+            direction === this.DIRECTION_VALUES.LEFT || direction === this.DIRECTION_VALUES.RIGHT ? "offsetWidth" : "offsetHeight";
         // 
         this.stats.sizeReference =
-        direction === DIRECTION.LEFT || direction === DIRECTION.RIGHT ? "offsetHeight" : "offsetWidth";
+        direction === this.DIRECTION_VALUES.LEFT || direction === this.DIRECTION_VALUES.RIGHT ? "offsetHeight" : "offsetWidth";
 
         this._direction = direction;
     }
@@ -453,7 +443,7 @@ class Patron {
         this._customLineEnd.variation = variation;
     }
 
-    set customLineEnd(customLineEnd: number | string) {
+    set customLineEnd(customLineEnd: number | `${number}%` | `${number}px`) {
         if(typeof customLineEnd === 'number') {
             this._customLineEnd.value = customLineEnd;
             this._customLineEnd.isPercentage = false;
@@ -468,14 +458,14 @@ class Patron {
         }
     }
 
-    set patronType(patronType: (typeof PATRON_TYPE)[keyof typeof PATRON_TYPE]) {
+    set patronType(patronType: (typeof this.PATRON_TYPE_VALUES)[keyof typeof this.PATRON_TYPE_VALUES]) {
         this.hasBorder = patronType !== "butt";
         this._patronType = patronType;
     }
 
-    set size(size: keyof typeof SIZE | `${number}px` | `${number}%`) {
-        if(size in SIZE){
-            this._size.value = SIZE[size as keyof typeof SIZE];
+    set size(size: keyof typeof this.SIZE_VALUES | `${number}px` | `${number}%`) {
+        if(size in this.SIZE_VALUES){
+            this._size.value = this.SIZE_VALUES[size as keyof typeof this.SIZE_VALUES];
         } else {
             if (size.endsWith('%')) {
                 this._size.isPercentage = true;
@@ -498,7 +488,7 @@ class Patron {
      * gives a random range between minRange and MaxRangew based on the percentage of the container.
      * OR fixed if _isRangePercentage is false.
      */
-    getRange = (referenceSize: number, i:number) => {
+    private getRange = (referenceSize: number, i:number) => {
 
         if(this._customLineEnd.value === -1 && this._reuseLastPatron)
 
@@ -515,7 +505,7 @@ class Patron {
         return Math.random() * (max - min) + min;
     }
 
-    resetRange = () => {
+    private resetRange = () => {
         this._customLineEnd = {
             value: -1,
             isPercentage: false,
@@ -541,7 +531,7 @@ class Patron {
         });
     };
 
-    restoreLastPatron = (i: number) => {
+    private restoreLastPatron = (i: number) => {
         this.currentLineBinary = this._reuseLastPatron.lastBinaryPatron[i];
     }
 
@@ -550,7 +540,11 @@ class Patron {
 }
 
 let p = new Patron({
-    size: "4px",
+    density: "MEDIUM",
+    direction: "RIGHT",
+    patronType: "round",
+    reuseLastPatron: true,
+    size: "M",
     customLineEnd: "50%",
     lineEndVariation: 100,
 });
@@ -560,22 +554,18 @@ let helperX = document.getElementById("helper-x");
 let helperY = document.getElementById("helper-y");
 
 form.addEventListener("change", (event) => {
-    const target = event.target as HTMLButtonElement;
+    const {value, checked, name} = (event.target as any);
 
     const DICCTIONARY = {
-        density: () => (p.density = target.value as keyof typeof DENSITY),
-        direction: () => (p.direction = target.value as keyof typeof DIRECTION),
-        patronType: () =>
-        (p.patronType =
-            target.value as (typeof PATRON_TYPE)[keyof typeof PATRON_TYPE]),
-        size: () => (p.size = target.value as keyof typeof SIZE),
-        range: () => {
-           
-        },
-        save: () => (p.reuseLastPatron = (target as HTMLInputElement).checked),
+        density: () => (p.density = value),
+        direction: () => (p.direction = value),
+        patronType: () => (p.patronType = value),
+        size: () => (p.size = value),
+        range: () => {},
+        save: () => p.reuseLastPatron = checked,
     } as const;
 
-    DICCTIONARY[target.name as keyof typeof DICCTIONARY]();
+    DICCTIONARY[name as keyof typeof DICCTIONARY]();
 
     p.createPatron(containerToDisplay as HTMLElement);
     // p.displayInfoInConsole();
