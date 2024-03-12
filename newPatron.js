@@ -412,14 +412,14 @@ let p = new Patron({
     gap: 1,
     trackingElement: containerToDisplay,
     color: "#f0a0a0",
-    maxNumberOfLines: 10,
+    maxNumberOfLines: undefined,
 });
-// let intervalId = setInterval(  () => {
-//     theIntervar++;
-//     p.customLineEnd = (arg: any) => 0.10 * arg.referenceSize * Math.sin((arg.i + theIntervar)/ 6) + (arg.referenceSize / (2.5)) 
-//     p.createPatron(containerToDisplay as HTMLElement);
-//     // if(theIntervar === 100) clearInterval(intervalId);
-// }, 100);
+let intervalId = setInterval(() => {
+    theIntervar++;
+    p.customLineEnd = (arg) => 0.10 * arg.referenceSize * Math.sin((arg.i + theIntervar) / 6) + (arg.referenceSize / ((arg.i % 5 * 0.2) + (2.5)));
+    p.createPatron(containerToDisplay);
+    // if(theIntervar === 100) clearInterval(intervalId);
+}, 150);
 form.addEventListener("change", (event) => {
     const { value, checked, name } = event.target;
     const DICCTIONARY = {
