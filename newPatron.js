@@ -24,7 +24,7 @@ class Patron {
             isPercentage: false,
         };
         this._gap = 1;
-        this._maxNumberOfDots = undefined;
+        this._maxNumberOfLines = undefined;
         this._customLineEnd = {
             value: undefined,
             lastUsedRange: [],
@@ -47,6 +47,10 @@ class Patron {
             isCreatingPatron: false,
             isReusingLastPatron: false,
             lastBinaryPatron: [[]]
+        };
+        this._track = {
+            resizeObserver: null,
+            element: null,
         };
         this.createPatron = (container) => {
             container.innerHTML = "";
@@ -73,7 +77,7 @@ class Patron {
             }
             this.nextLineY = this.round(this.stats.dotSize / 2) + marginGap;
             overFlowX = false;
-            for (let i = 0; maxPatronSize > currentPatronSize && !overFlowX; i++) {
+            for (let i = 0; maxPatronSize > currentPatronSize && !overFlowX && !(i === this.maxNumberOfLines); i++) {
                 this.currentLineBinary = [];
                 this.strokeDasharray = [];
                 if (this.isReusingLastPatron && !this._isReusingLastPatron.isCreatingPatron) {
@@ -218,26 +222,6 @@ class Patron {
             if (this._isReusingLastPatron.isCreatingPatron)
                 this._isReusingLastPatron.lastBinaryPatron[i] = this.currentLineBinary;
         };
-        this.transformBinaryLineeToSVG = (x1, y1, x2, y2) => {
-            let newSvgLine = `<line 
-                    background-color="#eaeaea"
-                    x1="${x1}" 
-                    y1="${y1}" 
-                    x2="${x2}" 
-                    y2="${y2}" 
-                    stroke="${this.stats.strokeColor}"
-                    stroke-width="${this.stats.dotSize}px"
-                    stroke-dasharray="${this.strokeDasharray}"
-                    stroke-linecap="${this.patronType}"
-                    />`;
-            // this.nextLineY += this.stats.dotSize + this.stats.lineGap;
-            return newSvgLine;
-        };
-        this.getDot = () => Number(Math.random() * 100 <= this.stats.oneProb);
-        /**
-         * gives a random range between minRange and MaxRangew based on the percentage of the container.
-         * OR fixed if _isRangePercentage is false.
-         */
         this.createLineEnd = ({ referenceSize, i, stats }) => {
             let solution = referenceSize;
             if (this.customLineEnd)
@@ -260,33 +244,60 @@ class Patron {
                 lineEndVariation: this._customLineEnd.lastUsedRange.length,
             });
         };
+        this.getDot = () => Number(Math.random() * 100 <= this.stats.oneProb);
         this.restoreLastPatron = (i) => {
             this.currentLineBinary = this._isReusingLastPatron.lastBinaryPatron[i];
         };
         this.round = (num, base = 10) => Math.round(num * base) / base;
+        this.transformBinaryLineeToSVG = (x1, y1, x2, y2) => {
+            let newSvgLine = `<line 
+                    background-color="#eaeaea"
+                    x1="${x1}" 
+                    y1="${y1}" 
+                    x2="${x2}" 
+                    y2="${y2}" 
+                    stroke="${this.stats.strokeColor}"
+                    stroke-width="${this.stats.dotSize}px"
+                    stroke-dasharray="${this.strokeDasharray}"
+                    stroke-linecap="${this.patronType}"
+                    />`;
+            // this.nextLineY += this.stats.dotSize + this.stats.lineGap;
+            return newSvgLine;
+        };
         Object.assign(this, config);
+    }
+    ;
+    get color() {
+        return this.stats.strokeColor;
     }
     get customLineEnd() {
         return this._customLineEnd.value;
     }
+    ;
     get density() {
         return this._density;
     }
+    ;
     get direction() {
         return this._direction;
     }
+    ;
     get gap() {
         return this._gap;
     }
+    ;
     get isReusingLastPatron() {
         return this._isReusingLastPatron.isReusingLastPatron;
     }
-    get maxNumberOfDots() {
-        return this._maxNumberOfDots;
+    ;
+    get maxNumberOfLines() {
+        return this._maxNumberOfLines;
     }
+    ;
     get patronType() {
         return this._patronType;
     }
+    ;
     get size() {
         if (this._size.isPercentage) {
             return this.round(this._size.value / 100);
@@ -295,14 +306,23 @@ class Patron {
             return this._size.value;
         }
     }
+    ;
+    get trackingElement() {
+        return this._track.element;
+    }
+    set color(color) {
+        this.stats.strokeColor = color;
+    }
     set customLineEnd(customLineFunction) {
         this._customLineEnd.value = customLineFunction;
     }
+    ;
     set density(density) {
         this.stats.oneProb = this.DENSITY_VALUES[density];
         this.stats.zeroProb = 100 - this.stats.oneProb;
         this._density = density;
     }
+    ;
     set direction(direction) {
         // direccion horizontal, usa width de referencia
         // direccion vertical usa height de referencia
@@ -313,9 +333,11 @@ class Patron {
             direction === "LEFT" || direction === "RIGHT" ? "offsetHeight" : "offsetWidth";
         this._direction = direction;
     }
+    ;
     set gap(gap) {
         this._gap = Math.max(gap, 0);
     }
+    ;
     set isReusingLastPatron(isReusingLastPatron) {
         if (isReusingLastPatron) {
             //flag to save next patron
@@ -323,18 +345,21 @@ class Patron {
         }
         this._isReusingLastPatron.isReusingLastPatron = isReusingLastPatron;
     }
-    set maxNumberOfDots(maxNumberOfDots) {
-        if (!maxNumberOfDots) {
-            this._maxNumberOfDots = undefined;
+    ;
+    set maxNumberOfLines(maxNumberOfLines) {
+        if (!maxNumberOfLines) {
+            this._maxNumberOfLines = undefined;
         }
         else {
-            this._maxNumberOfDots = Number(maxNumberOfDots);
+            this._maxNumberOfLines = Number(maxNumberOfLines);
         }
     }
+    ;
     set patronType(patronType) {
         this.hasBorder = patronType !== "butt";
         this._patronType = patronType;
     }
+    ;
     set size(size) {
         if (size in this.SIZE_VALUES) {
             this._size.value = this.SIZE_VALUES[size];
@@ -346,28 +371,55 @@ class Patron {
             this._size.value = parseFloat(size);
         }
     }
+    ;
+    set trackingElement(element) {
+        var _a;
+        if (Boolean(element)) {
+            const throttle = (f, delay) => {
+                let timer = 0;
+                return (...args) => {
+                    clearTimeout(timer);
+                    timer = setTimeout(() => f.apply(this, args), delay);
+                };
+            };
+            this._track.element = element;
+            this._track.resizeObserver = new ResizeObserver(throttle(() => {
+                this.createPatron(element);
+            }, 50));
+            this._track.resizeObserver.observe(element);
+        }
+        else if (this._track.element) {
+            (_a = this._track.resizeObserver) === null || _a === void 0 ? void 0 : _a.disconnect();
+            this._track.resizeObserver = null;
+            this._track.element = null;
+        }
+    }
+    ;
 }
-let theFunction = (arg) => 0.2 * arg.referenceSize * Math.sin((arg.i + theIntervar) / 2) + arg.referenceSize / 3;
+let form = document.getElementById("form");
+let containerToDisplay = document.getElementById("container-to-display");
+let helperX = document.getElementById("helper-x");
+let helperY = document.getElementById("helper-y");
+let theIntervar = 1;
+let theFunction = (arg) => 0.10 * arg.referenceSize * Math.sin((arg.i + theIntervar) / 6) + (arg.referenceSize / (2.5));
 let p = new Patron({
     density: "MEDIUM",
     direction: "TOP",
     patronType: "butt",
     isReusingLastPatron: false,
-    size: "XS",
+    size: "S",
     customLineEnd: theFunction,
-    gap: -1,
+    gap: 1,
+    trackingElement: containerToDisplay,
+    color: "#f0a0a0",
+    maxNumberOfLines: 10,
 });
-let theIntervar = 0;
-let intervalId = setInterval(() => {
-    theIntervar++;
-    p.customLineEnd = (arg) => 0.10 * arg.referenceSize * Math.sin((arg.i + theIntervar) / 6) + (arg.referenceSize / (2.5));
-    p.createPatron(containerToDisplay);
-    // if(theIntervar === 100) clearInterval(intervalId);
-}, 100);
-let form = document.getElementById("form");
-let containerToDisplay = document.getElementById("container-to-display");
-let helperX = document.getElementById("helper-x");
-let helperY = document.getElementById("helper-y");
+// let intervalId = setInterval(  () => {
+//     theIntervar++;
+//     p.customLineEnd = (arg: any) => 0.10 * arg.referenceSize * Math.sin((arg.i + theIntervar)/ 6) + (arg.referenceSize / (2.5)) 
+//     p.createPatron(containerToDisplay as HTMLElement);
+//     // if(theIntervar === 100) clearInterval(intervalId);
+// }, 100);
 form.addEventListener("change", (event) => {
     const { value, checked, name } = event.target;
     const DICCTIONARY = {
@@ -390,7 +442,7 @@ function setUp() {
     document
         .getElementById("butt")
         .setAttribute("checked", "true");
-    document.getElementById("M").setAttribute("checked", "true");
+    document.getElementById("S").setAttribute("checked", "true");
     p.createPatron(containerToDisplay);
     p.displayInfoInConsole();
     helperX.innerText = containerToDisplay.offsetWidth.toString();
@@ -398,4 +450,11 @@ function setUp() {
     helperY.innerText = containerToDisplay.offsetHeight.toString();
     helperY.style.height = (containerToDisplay === null || containerToDisplay === void 0 ? void 0 : containerToDisplay.offsetHeight) + "px";
 }
+// [10,100,1000,10000].forEach( (n) => {
+//     console.time("n = " + n);
+//     for (let i = 0; i < n; i++) {
+//         p.createPatron(containerToDisplay as HTMLElement);
+//     }
+//     console.timeEnd("n = " + n);
+// });
 setUp();

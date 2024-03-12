@@ -29,28 +29,20 @@ class Patron {
         isPercentage: false,
     };
     private _gap: number = 1;
-    private _maxNumberOfDots: number | undefined = undefined;
+    private _maxNumberOfLines: number | undefined = undefined;
+    
 
     private _customLineEnd = {
         value: undefined as ((arg:{referenceSize: number, i: number, stats: Patron["stats"]}) => number) | undefined,
         lastUsedRange: [] as number[],
     };
 
-    private stats: {
-        zeroProb: number;
-        oneProb: number;
-        numberOfDots: number;
-        directionReference: "offsetHeight" | "offsetWidth";
-        sizeReference: "offsetHeight" | "offsetWidth";
-        dotSize: number;
-        strokeColor: string;
-        lineGap: number;
-    } = {
+    private stats = {
         zeroProb: 0,
         oneProb: 0,
         numberOfDots: 0,
-        directionReference: "offsetHeight",
-        sizeReference: "offsetWidth",
+        directionReference: "offsetHeight" as "offsetHeight" | "offsetWidth",
+        sizeReference: "offsetWidth" as "offsetHeight" | "offsetWidth",
         dotSize: 0,
         strokeColor: "#f8a100",
         lineGap: 0,
@@ -65,14 +57,18 @@ class Patron {
         isCreatingPatron: false,
         isReusingLastPatron: false,
         lastBinaryPatron: [[]]
-    }
+    };
 
+    private _track = {
+        resizeObserver : null as ResizeObserver | null,
+        element: null as HTMLElement | null,
+    };
 
     constructor(config: Partial< Omit<Patron, "size" | "createPatron" | "displayInfoInConsole"> & {
         size:  `${number}%` | `${number}px` | "M" | "XS" | "S" | "L" | "XL" | "XXL"
     }>) {
         Object.assign(this, config);
-    }
+    };
 
     createPatron = (container: HTMLElement) => {
         container.innerHTML = "";
@@ -102,7 +98,7 @@ class Patron {
 
         this.nextLineY = this.round(this.stats.dotSize / 2) + marginGap;
         overFlowX = false;
-        for (let i = 0; maxPatronSize > currentPatronSize  && !overFlowX ; i++) {
+        for (let i = 0; maxPatronSize > currentPatronSize  && !overFlowX && !(i === this.maxNumberOfLines) ; i++) {
             this.currentLineBinary = [];
             this.strokeDasharray = [];
 
@@ -233,7 +229,7 @@ class Patron {
         solution = solution.map(v => this.round(v));
 
         this.strokeDasharray = solution;
-    }
+    };
 
     private createSVGPatronWithoutBorder = () => {
         let oldValue;
@@ -265,7 +261,7 @@ class Patron {
         solution = solution.map(v => this.round(v));
 
         this.strokeDasharray = solution;
-    }
+    };
 
     private createLine = (i: number) => {
         this.currentLineBinary = [];
@@ -282,6 +278,40 @@ class Patron {
 
         if(this._isReusingLastPatron.isCreatingPatron) this._isReusingLastPatron.lastBinaryPatron[i] = this.currentLineBinary;
     };
+
+    private createLineEnd = (
+        {referenceSize, i, stats}: {referenceSize: number, i: number, stats: Patron["stats"]},
+    ) => {
+        let solution = referenceSize;
+
+        if(this.customLineEnd) solution = this.customLineEnd({referenceSize, i, stats});
+
+        if(this.isReusingLastPatron && this._isReusingLastPatron.isCreatingPatron) this._customLineEnd.lastUsedRange[i] = solution;
+        if(this.isReusingLastPatron && !this._isReusingLastPatron.isCreatingPatron) solution = this._customLineEnd.lastUsedRange[i];
+
+        return solution;
+    };
+
+    displayInfoInConsole = () => {
+        // console.clear();
+        console.table({
+            density: this.density,
+            direction: this.direction,
+            patronType: this.patronType,
+            size: this.size,
+            oneProb: this.stats.oneProb,
+            isReusingLastPatron: this.isReusingLastPatron,
+            lineEndVariation: this._customLineEnd.lastUsedRange.length,
+        });
+    };
+
+    private getDot = () => Number(Math.random() * 100 <= this.stats.oneProb);
+
+    private restoreLastPatron = (i: number) => {
+        this.currentLineBinary = this._isReusingLastPatron.lastBinaryPatron[i];
+    };
+
+    private round = (num: number, base: number = 10) => Math.round(num * base) / base;
 
     private transformBinaryLineeToSVG = (
         x1: number,
@@ -306,37 +336,38 @@ class Patron {
 
         return newSvgLine;
     };
-
-    private getDot = () => Number(Math.random() * 100 <= this.stats.oneProb);
-
     
+    get color () {
+        return this.stats.strokeColor;
+    }
+
     get customLineEnd(): ((arg:{referenceSize: number, i: number, stats: Patron["stats"]}) => number) | undefined {
         return this._customLineEnd.value;
-    }
+    };
 
     get density() {
         return this._density;
-    }
+    };
 
     get direction() {
         return this._direction;
-    }
+    };
 
     get gap() {
         return this._gap;
-    }
+    };
 
     get isReusingLastPatron() {
         return this._isReusingLastPatron.isReusingLastPatron;
-    }
+    };
 
-    get maxNumberOfDots(): number | undefined {
-        return this._maxNumberOfDots;
-    }
+    get maxNumberOfLines(): number | undefined {
+        return this._maxNumberOfLines;
+    };
 
     get patronType() {
         return this._patronType;
-    }
+    };
 
     get size(): number {
         if(this._size.isPercentage) {
@@ -344,21 +375,28 @@ class Patron {
         } else {
             return this._size.value;
         }
+    };
+
+    get trackingElement() {
+        return this._track.element;
     }
 
+    set color(color: string) {
+        this.stats.strokeColor = color;
+    }
 
     set customLineEnd(customLineFunction: ((
         arg:{referenceSize: number, i: number, stats: Patron["stats"]}
     ) => number) | undefined) {
         this._customLineEnd.value = customLineFunction;
-    }
+    };
 
     set density(density: keyof typeof this.DENSITY_VALUES) {
         this.stats.oneProb = this.DENSITY_VALUES[density];
         this.stats.zeroProb = 100 - this.stats.oneProb;
 
         this._density = density;
-    }
+    };
 
     set direction(direction: DIRECTION_VALUES) {
         // direccion horizontal, usa width de referencia
@@ -370,11 +408,11 @@ class Patron {
         direction === "LEFT" || direction === "RIGHT" ? "offsetHeight" : "offsetWidth";
 
         this._direction = direction;
-    }
+    };
 
     set gap(gap: number) {
         this._gap = Math.max(gap, 0);
-    }
+    };
     
     set isReusingLastPatron(isReusingLastPatron: boolean) {
         if(isReusingLastPatron){
@@ -382,20 +420,20 @@ class Patron {
             this._isReusingLastPatron.isCreatingPatron = true;
         }
         this._isReusingLastPatron.isReusingLastPatron = isReusingLastPatron;
-    }
+    };
     
-    set maxNumberOfDots(maxNumberOfDots: number | boolean |undefined) {
-        if(!maxNumberOfDots) {
-            this._maxNumberOfDots = undefined;
+    set maxNumberOfLines(maxNumberOfLines: number | boolean |undefined) {
+        if(!maxNumberOfLines) {
+            this._maxNumberOfLines = undefined;
         } else {
-            this._maxNumberOfDots = Number(maxNumberOfDots);
+            this._maxNumberOfLines = Number(maxNumberOfLines);
         }
-    }
+    };
 
     set patronType(patronType: PATRON_TYPE_VALUES) {
         this.hasBorder = patronType !== "butt";
         this._patronType = patronType;
-    }
+    };
 
     set size(size: keyof typeof this.SIZE_VALUES | `${number}px` | `${number}%`) {
         if(size in this.SIZE_VALUES){
@@ -408,78 +446,70 @@ class Patron {
             this._size.value= parseFloat(size);
         }   
 
-    }
-
-
-
-    /**
-     * gives a random range between minRange and MaxRangew based on the percentage of the container.
-     * OR fixed if _isRangePercentage is false.
-     */
-    private createLineEnd = (
-        {referenceSize, i, stats}: {referenceSize: number, i: number, stats: Patron["stats"]},
-    ) => {
-        let solution = referenceSize;
-
-        if(this.customLineEnd) solution = this.customLineEnd({referenceSize, i, stats});
-
-        if(this.isReusingLastPatron && this._isReusingLastPatron.isCreatingPatron) this._customLineEnd.lastUsedRange[i] = solution;
-        if(this.isReusingLastPatron && !this._isReusingLastPatron.isCreatingPatron) solution = this._customLineEnd.lastUsedRange[i];
-
-        return solution;
-    }
-
-    displayInfoInConsole = () => {
-        // console.clear();
-        console.table({
-            density: this.density,
-            direction: this.direction,
-            patronType: this.patronType,
-            size: this.size,
-            oneProb: this.stats.oneProb,
-            isReusingLastPatron: this.isReusingLastPatron,
-            lineEndVariation: this._customLineEnd.lastUsedRange.length,
-        });
     };
 
-    private restoreLastPatron = (i: number) => {
-        this.currentLineBinary = this._isReusingLastPatron.lastBinaryPatron[i];
-    }
+    set trackingElement(element: HTMLElement | null) {
 
-    private round = (num: number, base: number = 10) => Math.round(num * base) / base;
+        if(Boolean(element)) {
+            const throttle = (f: Function, delay: number) => {
+                let timer = 0;
+                return (...args: any) => {
+                    clearTimeout(timer);
+                    timer = setTimeout(() => f.apply(this, args), delay);
+                }
+            }
+            
+            this._track.element = element;
+            this._track.resizeObserver = new ResizeObserver(throttle(
+                () => {
+                    this.createPatron(element as HTMLElement);
+                }, 50));
+
+            this._track.resizeObserver.observe(element as HTMLElement);
+        }else if(this._track.element) {
+            this._track.resizeObserver?.disconnect();
+            this._track.resizeObserver = null;
+            this._track.element = null;
+        }
+    };
 
 }
 
+let form = document.getElementById("form") as HTMLFormElement;
+let containerToDisplay = document.getElementById("container-to-display");
+let helperX = document.getElementById("helper-x");
+let helperY = document.getElementById("helper-y");
 
-let theFunction = (arg: any) => 0.2 * arg.referenceSize * Math.sin((arg.i + theIntervar)/ 2) + arg.referenceSize / 3
+let theIntervar = 1;
+let theFunction = (arg: any) => 0.10 * arg.referenceSize * Math.sin((arg.i + theIntervar)/ 6) + (arg.referenceSize / (2.5));
 
 let p = new Patron({
     density: "MEDIUM",
     direction: "TOP",
     patronType: "butt",
     isReusingLastPatron: false,
-    size: "XS",
+    size: "S",
     customLineEnd: theFunction,
-    gap: -1,
+    gap: 1,
+    trackingElement: containerToDisplay,
+    color: "#f0a0a0",
+    maxNumberOfLines: 10,
 });
 
-let theIntervar = 0;
 
-let intervalId = setInterval(  () => {
-    theIntervar++;
-    p.customLineEnd = (arg: any) => 0.10 * arg.referenceSize * Math.sin((arg.i + theIntervar)/ 6) + (arg.referenceSize / (2.5)) 
-    p.createPatron(containerToDisplay as HTMLElement);
+
+// let intervalId = setInterval(  () => {
+//     theIntervar++;
+//     p.customLineEnd = (arg: any) => 0.10 * arg.referenceSize * Math.sin((arg.i + theIntervar)/ 6) + (arg.referenceSize / (2.5)) 
+//     p.createPatron(containerToDisplay as HTMLElement);
     
-    // if(theIntervar === 100) clearInterval(intervalId);
+//     // if(theIntervar === 100) clearInterval(intervalId);
     
-}, 100);
+// }, 100);
 
 
 
-let form = document.getElementById("form") as HTMLFormElement;
-let containerToDisplay = document.getElementById("container-to-display");
-let helperX = document.getElementById("helper-x");
-let helperY = document.getElementById("helper-y");
+
 
 form.addEventListener("change", (event) => {
     const {value, checked, name} = (event.target as any);
@@ -507,7 +537,7 @@ function setUp() {
     document
         .getElementById("butt")!
         .setAttribute("checked", "true");
-    document.getElementById("M")!.setAttribute("checked", "true");
+    document.getElementById("S")!.setAttribute("checked", "true");
 
     p.createPatron(containerToDisplay as HTMLElement);
     p.displayInfoInConsole();
@@ -516,5 +546,16 @@ function setUp() {
     helperY!.innerText = containerToDisplay!.offsetHeight.toString();
     helperY!.style.height = containerToDisplay?.offsetHeight + "px";
 }
+
+
+// [10,100,1000,10000].forEach( (n) => {
+//     console.time("n = " + n);
+//     for (let i = 0; i < n; i++) {
+//         p.createPatron(containerToDisplay as HTMLElement);
+//     }
+//     console.timeEnd("n = " + n);
+// });
+
+
 
 setUp();
