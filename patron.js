@@ -16,7 +16,6 @@ class Patron {
             XL: 12,
             XXL: 15,
         }; //this is a % of the container size
-        this.createdPatterns = 0;
         this.currentBinaryLine = [];
         this._customLineEnd = {
             value: undefined,
@@ -26,14 +25,14 @@ class Patron {
         this._direction = "RIGHT";
         this._gap = 1;
         this.hasBorder = false;
-        this._isReusingLastPatron = {
+        this._isReusingLastPattern = {
             isCreatingPatron: false,
-            isReusingLastPatron: false,
+            isReusingLastPattern: false,
             lastBinaryPatron: [[]]
         };
         this._maxNumberOfLines = undefined;
         this.nextLineY = 0;
-        this._patronType = "round";
+        this._patternType = "round";
         this._size = {
             value: 4,
             isPercentage: false,
@@ -63,16 +62,16 @@ class Patron {
                     this.currentBinaryLine[i] = this.getDot();
                 }
             }
-            if (this._isReusingLastPatron.isCreatingPatron)
-                this._isReusingLastPatron.lastBinaryPatron[i] = this.currentBinaryLine;
+            if (this._isReusingLastPattern.isCreatingPatron)
+                this._isReusingLastPattern.lastBinaryPatron[i] = this.currentBinaryLine;
         };
         this.createLineEnd = ({ referenceSize, i, stats }) => {
             let solution = this.direction === "TOP" ? 0 : referenceSize;
             if (this.customLineEnd)
                 solution = this.customLineEnd({ referenceSize, i, stats });
-            if (this.isReusingLastPatron && this._isReusingLastPatron.isCreatingPatron)
+            if (this.isReusingLastPattern && this._isReusingLastPattern.isCreatingPatron)
                 this._customLineEnd.lastUsedRange[i] = solution;
-            if (this.isReusingLastPatron && !this._isReusingLastPatron.isCreatingPatron)
+            if (this.isReusingLastPattern && !this._isReusingLastPattern.isCreatingPatron)
                 solution = this._customLineEnd.lastUsedRange[i];
             return solution;
         };
@@ -103,7 +102,7 @@ class Patron {
             overFlowX = false;
             let i = 0;
             for (; maxPatronSize > currentPatronSize && !overFlowX && !(i === this.maxNumberOfLines); i++) {
-                if (this.isReusingLastPatron && !this._isReusingLastPatron.isCreatingPatron) {
+                if (this.isReusingLastPattern && !this._isReusingLastPattern.isCreatingPatron) {
                     this.restoreLastPatron(i);
                     if (!this.currentBinaryLine)
                         break; // if undefined,there was a "wrong" behavior.
@@ -145,7 +144,7 @@ class Patron {
                 }
             }
             this.stats.numberOfLines = i;
-            this._isReusingLastPatron.isCreatingPatron = false; //Stop creating patron. (if it´s on true it resets.)
+            this._isReusingLastPattern.isCreatingPatron = false; //Stop creating patron. (if it´s on true it resets.)
             let finalSVG = `<svg
             className="patron-svg"
             version="1.1" 
@@ -239,12 +238,12 @@ class Patron {
             console.table({
                 density: this.density,
                 direction: this.direction,
-                patronType: this.patronType,
+                patternType: this.patternType,
                 size: this.size,
                 gap: this.gap,
                 oneProb: this.stats.oneProb,
                 zeroProb: this.stats.zeroProb,
-                isReusingLastPatron: this.isReusingLastPatron,
+                isReusingLastPattern: this.isReusingLastPattern,
                 lineEndVariation: this._customLineEnd.lastUsedRange.length,
                 dotSize: this.stats.dotSize,
                 numberOfDots: this.stats.numberOfDots,
@@ -252,7 +251,7 @@ class Patron {
         };
         this.getDot = () => Number(Math.random() * 100 <= this.stats.oneProb);
         this.restoreLastPatron = (i) => {
-            this.currentBinaryLine = this._isReusingLastPatron.lastBinaryPatron[i];
+            this.currentBinaryLine = this._isReusingLastPattern.lastBinaryPatron[i];
         };
         this.round = (num, base = 10) => Math.round(num * base) / base;
         this.transformBinaryLineeToSVG = (x1, y1, x2, y2) => {
@@ -265,7 +264,7 @@ class Patron {
                     stroke="${this.stats.strokeColor}"
                     stroke-width="${this.stats.dotSize}px"
                     stroke-dasharray="${this.strokeDasharray}"
-                    stroke-linecap="${this.patronType}"
+                    stroke-linecap="${this.patternType}"
                     />`;
             return newSvgLine;
         };
@@ -318,16 +317,16 @@ class Patron {
         return this._gap;
     }
     ;
-    get isReusingLastPatron() {
-        return this._isReusingLastPatron.isReusingLastPatron;
+    get isReusingLastPattern() {
+        return this._isReusingLastPattern.isReusingLastPattern;
     }
     ;
     get maxNumberOfLines() {
         return this._maxNumberOfLines;
     }
     ;
-    get patronType() {
-        return this._patronType;
+    get patternType() {
+        return this._patternType;
     }
     ;
     // @ts-ignore
@@ -371,12 +370,12 @@ class Patron {
         this._gap = Math.max(gap, 0);
     }
     ;
-    set isReusingLastPatron(isReusingLastPatron) {
-        if (isReusingLastPatron) {
+    set isReusingLastPattern(isReusingLastPattern) {
+        if (isReusingLastPattern) {
             //flag to save next patron
-            this._isReusingLastPatron.isCreatingPatron = true;
+            this._isReusingLastPattern.isCreatingPatron = true;
         }
-        this._isReusingLastPatron.isReusingLastPatron = isReusingLastPatron;
+        this._isReusingLastPattern.isReusingLastPattern = isReusingLastPattern;
     }
     ;
     set maxNumberOfLines(maxNumberOfLines) {
@@ -388,9 +387,9 @@ class Patron {
         }
     }
     ;
-    set patronType(patronType) {
-        this.hasBorder = patronType !== "butt";
-        this._patronType = patronType;
+    set patternType(patternType) {
+        this.hasBorder = patternType !== "butt";
+        this._patternType = patternType;
     }
     ;
     set size(size) {

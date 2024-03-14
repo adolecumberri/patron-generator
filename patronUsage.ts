@@ -1,9 +1,9 @@
 
 
 let form = document.getElementById("form") as HTMLFormElement;
-let containerToDisplay = document.getElementById("container-to-display");
 let helperX = document.getElementById("helper-x");
 let helperY = document.getElementById("helper-y");
+let containerToDisplay = document.getElementById("container-to-display");
 
 let theIntervar = 1;
 let theFunction: lineEndCalcFunction = (arg) => 0.10 * arg.referenceSize * Math.sin((arg.i + theIntervar)/ 6) + (arg.referenceSize / (9.5));
@@ -13,13 +13,14 @@ let theFunction: lineEndCalcFunction = (arg) => 0.10 * arg.referenceSize * Math.
 let p = new Patron({
     density: "HIGH",
     direction: "BOTTOM",
-    patronType: "butt",
-    isReusingLastPatron: false,
+    patternType: "butt",
+    isReusingLastPattern: false,
     customLineEnd: theFunction,
     size: "XS",
     gap: 1,
     color: "#f0a0a0",    
 });
+
 
 
 
@@ -42,10 +43,10 @@ form.addEventListener("change", (event) => {
     const DICCTIONARY = {
         density: () => (p.density = value),
         direction: () => (p.direction = value),
-        patronType: () => (p.patronType = value),
+        patronType: () => (p.patternType = value),
         size: () => (p.size = value),
         range: () => {},
-        save: () => p.isReusingLastPatron = checked,
+        save: () => p.isReusingLastPattern = checked,
     } as const;
 
     DICCTIONARY[name as keyof typeof DICCTIONARY]();
@@ -60,7 +61,7 @@ function setUp() {
         .getElementById(p.direction)!
         .setAttribute("checked", "true");
     document
-        .getElementById(p.patronType)!
+        .getElementById(p.patternType)!
         .setAttribute("checked", "true");
     document.getElementById("L")!.setAttribute("checked", "true");
 

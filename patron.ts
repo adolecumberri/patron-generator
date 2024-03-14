@@ -3,7 +3,7 @@ type DIRECTION_VALUES = "TOP" | "BOTTOM" | "RIGHT" | "LEFT" ;
 
 type PATRON_TYPE_VALUES = "butt" | "round" | "square";
 
-interface lastPatron { isCreatingPatron: boolean, isReusingLastPatron: boolean, lastBinaryPatron: number[][] }
+interface lastPatron { isCreatingPatron: boolean, isReusingLastPattern: boolean, lastBinaryPatron: number[][] }
 type lineEndCalcFunction = (arg:{referenceSize: number, i: number, stats: Patron["stats"]}) => number;
 
 type lineEnd = {
@@ -29,7 +29,6 @@ class Patron {
         XXL: 15,
     } as const; //this is a % of the container size
 
-    private createdPatterns = 0;
     private currentBinaryLine: number[] = [];
     private _customLineEnd: lineEnd = {
         value: undefined,
@@ -39,14 +38,14 @@ class Patron {
     private _direction: DIRECTION_VALUES = "RIGHT";
     private _gap: number = 1;
     private hasBorder: boolean = false;    
-    private _isReusingLastPatron: lastPatron = {
+    private _isReusingLastPattern: lastPatron = {
         isCreatingPatron: false,
-        isReusingLastPatron: false,
+        isReusingLastPattern: false,
         lastBinaryPatron: [[]]
     };
     private _maxNumberOfLines: number | undefined = undefined;
     private nextLineY: number = 0;
-    private _patronType: PATRON_TYPE_VALUES = "round";
+    private _patternType: PATRON_TYPE_VALUES = "round";
     private _size: {value: number, isPercentage: boolean} = {
         value: 4,
         isPercentage: false,
@@ -103,7 +102,7 @@ class Patron {
             }
         }
 
-        if(this._isReusingLastPatron.isCreatingPatron) this._isReusingLastPatron.lastBinaryPatron[i] = this.currentBinaryLine;
+        if(this._isReusingLastPattern.isCreatingPatron) this._isReusingLastPattern.lastBinaryPatron[i] = this.currentBinaryLine;
     };
 
     private createLineEnd = (
@@ -113,8 +112,8 @@ class Patron {
 
         if(this.customLineEnd) solution = this.customLineEnd({referenceSize, i, stats});
 
-        if(this.isReusingLastPatron && this._isReusingLastPatron.isCreatingPatron) this._customLineEnd.lastUsedRange[i] = solution;
-        if(this.isReusingLastPatron && !this._isReusingLastPatron.isCreatingPatron) solution = this._customLineEnd.lastUsedRange[i];
+        if(this.isReusingLastPattern && this._isReusingLastPattern.isCreatingPatron) this._customLineEnd.lastUsedRange[i] = solution;
+        if(this.isReusingLastPattern && !this._isReusingLastPattern.isCreatingPatron) solution = this._customLineEnd.lastUsedRange[i];
 
         return solution;
     };
@@ -152,7 +151,7 @@ class Patron {
            
             
 
-            if(this.isReusingLastPatron && !this._isReusingLastPatron.isCreatingPatron ) {
+            if(this.isReusingLastPattern && !this._isReusingLastPattern.isCreatingPatron ) {
                 this.restoreLastPatron(i);
                 if(!this.currentBinaryLine) break; // if undefined,there was a "wrong" behavior.
             } else {
@@ -212,7 +211,7 @@ class Patron {
         }
 
         this.stats.numberOfLines = i;
-        this._isReusingLastPatron.isCreatingPatron = false; //Stop creating patron. (if it´s on true it resets.)
+        this._isReusingLastPattern.isCreatingPatron = false; //Stop creating patron. (if it´s on true it resets.)
 
         let finalSVG = `<svg
             className="patron-svg"
@@ -322,12 +321,12 @@ class Patron {
         console.table({
             density: this.density,
             direction: this.direction,
-            patronType: this.patronType,
+            patternType: this.patternType,
             size: this.size,
             gap: this.gap,
             oneProb: this.stats.oneProb,
             zeroProb: this.stats.zeroProb,
-            isReusingLastPatron: this.isReusingLastPatron,
+            isReusingLastPattern: this.isReusingLastPattern,
             lineEndVariation: this._customLineEnd.lastUsedRange.length,
             dotSize: this.stats.dotSize,
             numberOfDots: this.stats.numberOfDots,
@@ -345,7 +344,7 @@ class Patron {
     }
 
     private restoreLastPatron = (i: number) => {
-        this.currentBinaryLine = this._isReusingLastPatron.lastBinaryPatron[i];
+        this.currentBinaryLine = this._isReusingLastPattern.lastBinaryPatron[i];
     };
 
     private round = (num: number, base: number = 10) => Math.round(num * base) / base;
@@ -366,7 +365,7 @@ class Patron {
                     stroke="${this.stats.strokeColor}"
                     stroke-width="${this.stats.dotSize}px"
                     stroke-dasharray="${this.strokeDasharray}"
-                    stroke-linecap="${this.patronType}"
+                    stroke-linecap="${this.patternType}"
                     />`;
         return newSvgLine;
     };
@@ -395,16 +394,16 @@ class Patron {
         return this._gap;
     };
 
-    get isReusingLastPatron() {
-        return this._isReusingLastPatron.isReusingLastPatron;
+    get isReusingLastPattern() {
+        return this._isReusingLastPattern.isReusingLastPattern;
     };
 
     get maxNumberOfLines(): number | undefined {
         return this._maxNumberOfLines;
     };
 
-    get patronType() {
-        return this._patronType;
+    get patternType() {
+        return this._patternType;
     };
 
    // @ts-ignore
@@ -424,9 +423,7 @@ class Patron {
         this.stats.strokeColor = color;
     }
 
-    set customLineEnd(customLineFunction: ((
-        arg:{referenceSize: number, i: number, stats: Patron["stats"]}
-    ) => number) | undefined) {
+    set customLineEnd(customLineFunction: lineEndCalcFunction | undefined) {
         this._customLineEnd.value = customLineFunction;
     };
 
@@ -453,12 +450,12 @@ class Patron {
         this._gap = Math.max(gap, 0);
     };
     
-    set isReusingLastPatron(isReusingLastPatron: boolean) {
-        if(isReusingLastPatron){
+    set isReusingLastPattern(isReusingLastPattern: boolean) {
+        if(isReusingLastPattern){
             //flag to save next patron
-            this._isReusingLastPatron.isCreatingPatron = true;
+            this._isReusingLastPattern.isCreatingPatron = true;
         }
-        this._isReusingLastPatron.isReusingLastPatron = isReusingLastPatron;
+        this._isReusingLastPattern.isReusingLastPattern = isReusingLastPattern;
     };
     
     set maxNumberOfLines(maxNumberOfLines: number | boolean |undefined) {
@@ -469,9 +466,9 @@ class Patron {
         }
     };
 
-    set patronType(patronType: PATRON_TYPE_VALUES) {
-        this.hasBorder = patronType !== "butt";
-        this._patronType = patronType;
+    set patternType(patternType: PATRON_TYPE_VALUES) {
+        this.hasBorder = patternType !== "butt";
+        this._patternType = patternType;
     };
 
     set size(size: keyof typeof this.SIZE_VALUES | `${number}px` | `${number}%`) {
