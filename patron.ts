@@ -29,6 +29,7 @@ class Patron {
         XXL: 15,
     } as const; //this is a % of the container size
 
+    private createdPatterns = 0;
     private currentBinaryLine: number[] = [];
     private _customLineEnd: lineEnd = {
         value: undefined,
@@ -62,16 +63,31 @@ class Patron {
         lineGap: 0,
     };
     private strokeDasharray: number[] = [];
-    private _track = {
-        resizeObserver : null as ResizeObserver | null,
-        element: null as HTMLElement | null,
-    };
+    private _track: {ro: ResizeObserver, e: HTMLElement}[] = [];
     private _isBackgroundImage = false;
 
-    constructor(config: Partial< Omit<Patron, "size" | "createPatron" | "displayInfoInConsole"> & {
+    constructor(config: Partial< Omit<Patron, "size" | "createPatron" | "displayInfoInConsole" | "addTrackingElement" | "removeTrackingElement"> & {
         size:  `${number}%` | `${number}px` | "M" | "XS" | "S" | "L" | "XL" | "XXL"
     }>) {
         Object.assign(this, config);
+    };
+
+    addTrackingElement(element: HTMLElement) {           
+        const throttle = (f: Function, delay: number) => {
+            let timer = 0;
+            return (...args: any) => {
+                clearTimeout(timer);
+                timer = setTimeout(() => f.apply(this, args), delay);
+            }
+        }
+        let solution = {
+            e: element,
+            ro: new ResizeObserver(throttle(
+                () => {
+                    this.createPatron(element as HTMLElement);
+                }, 50))
+        };
+        solution.ro.observe(element as HTMLElement);       
     };
 
     private createLine = (i: number) => {
@@ -203,7 +219,8 @@ class Patron {
             version="1.1" 
             id="Layer_1" 
             xmlns="http://www.w3.org/2000/svg" 
-            xml:space="preserve" ${
+            xml:space="preserve"
+            ${
                 this.direction === "LEFT" || this.direction === "RIGHT" 
                 ? `height="${currentPatronSize + marginGap*2}px" width="${container.offsetWidth}px" >` 
                 : `height="${container.offsetHeight}px" width="${currentPatronSize + marginGap*2}px" >`
@@ -307,16 +324,25 @@ class Patron {
             direction: this.direction,
             patronType: this.patronType,
             size: this.size,
+            gap: this.gap,
             oneProb: this.stats.oneProb,
             zeroProb: this.stats.zeroProb,
             isReusingLastPatron: this.isReusingLastPatron,
             lineEndVariation: this._customLineEnd.lastUsedRange.length,
             dotSize: this.stats.dotSize,
-            numberOfDots: this.stats.numberOfDots
+            numberOfDots: this.stats.numberOfDots,
         });
     };
 
     private getDot = () => Number(Math.random() * 100 <= this.stats.oneProb);
+
+    removeTrackingElement(element: HTMLElement) {
+        let index = this._track.findIndex( ({e}) => e === element);
+        if(index !== -1){
+            this._track[index].ro.disconnect();
+            this._track.splice(index, 1);
+        }
+    }
 
     private restoreLastPatron = (i: number) => {
         this.currentBinaryLine = this._isReusingLastPatron.lastBinaryPatron[i];
@@ -390,10 +416,6 @@ class Patron {
         }
     };
 
-    get trackingElement() {
-        return this._track.element;
-    }
-
     set isBackgroundImage(isBackgroundImage: boolean) {
         this._isBackgroundImage = isBackgroundImage;
     }
@@ -462,31 +484,6 @@ class Patron {
     
             this._size.value= parseFloat(size);
         }   
-    };
-
-    set trackingElement(element: HTMLElement | null) {
-
-        if(Boolean(element)) {
-            const throttle = (f: Function, delay: number) => {
-                let timer = 0;
-                return (...args: any) => {
-                    clearTimeout(timer);
-                    timer = setTimeout(() => f.apply(this, args), delay);
-                }
-            }
-            
-            this._track.element = element;
-            this._track.resizeObserver = new ResizeObserver(throttle(
-                () => {
-                    this.createPatron(element as HTMLElement);
-                }, 50));
-
-            this._track.resizeObserver.observe(element as HTMLElement);
-        }else if(this._track.element) {
-            this._track.resizeObserver?.disconnect();
-            this._track.resizeObserver = null;
-            this._track.element = null;
-        }
     };
 
 }

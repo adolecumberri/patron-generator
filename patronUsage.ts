@@ -17,9 +17,8 @@ let p = new Patron({
     isReusingLastPatron: false,
     customLineEnd: theFunction,
     size: "XS",
-    gap: 3,
-    color: "#f0a0a0",
-
+    gap: 1,
+    color: "#f0a0a0",    
 });
 
 

@@ -16,6 +16,7 @@ class Patron {
             XL: 12,
             XXL: 15,
         }; //this is a % of the container size
+        this.createdPatterns = 0;
         this.currentBinaryLine = [];
         this._customLineEnd = {
             value: undefined,
@@ -49,10 +50,7 @@ class Patron {
             lineGap: 0,
         };
         this.strokeDasharray = [];
-        this._track = {
-            resizeObserver: null,
-            element: null,
-        };
+        this._track = [];
         this._isBackgroundImage = false;
         this.createLine = (i) => {
             this.currentBinaryLine = [];
@@ -153,7 +151,8 @@ class Patron {
             version="1.1" 
             id="Layer_1" 
             xmlns="http://www.w3.org/2000/svg" 
-            xml:space="preserve" ${this.direction === "LEFT" || this.direction === "RIGHT"
+            xml:space="preserve"
+            ${this.direction === "LEFT" || this.direction === "RIGHT"
                 ? `height="${currentPatronSize + marginGap * 2}px" width="${container.offsetWidth}px" >`
                 : `height="${container.offsetHeight}px" width="${currentPatronSize + marginGap * 2}px" >`}`;
             //added lines
@@ -242,12 +241,13 @@ class Patron {
                 direction: this.direction,
                 patronType: this.patronType,
                 size: this.size,
+                gap: this.gap,
                 oneProb: this.stats.oneProb,
                 zeroProb: this.stats.zeroProb,
                 isReusingLastPatron: this.isReusingLastPatron,
                 lineEndVariation: this._customLineEnd.lastUsedRange.length,
                 dotSize: this.stats.dotSize,
-                numberOfDots: this.stats.numberOfDots
+                numberOfDots: this.stats.numberOfDots,
             });
         };
         this.getDot = () => Number(Math.random() * 100 <= this.stats.oneProb);
@@ -272,6 +272,30 @@ class Patron {
         Object.assign(this, config);
     }
     ;
+    addTrackingElement(element) {
+        const throttle = (f, delay) => {
+            let timer = 0;
+            return (...args) => {
+                clearTimeout(timer);
+                timer = setTimeout(() => f.apply(this, args), delay);
+            };
+        };
+        let solution = {
+            e: element,
+            ro: new ResizeObserver(throttle(() => {
+                this.createPatron(element);
+            }, 50))
+        };
+        solution.ro.observe(element);
+    }
+    ;
+    removeTrackingElement(element) {
+        let index = this._track.findIndex(({ e }) => e === element);
+        if (index !== -1) {
+            this._track[index].ro.disconnect();
+            this._track.splice(index, 1);
+        }
+    }
     get isBackgroundImage() {
         return this._isBackgroundImage;
     }
@@ -316,9 +340,6 @@ class Patron {
         }
     }
     ;
-    get trackingElement() {
-        return this._track.element;
-    }
     set isBackgroundImage(isBackgroundImage) {
         this._isBackgroundImage = isBackgroundImage;
     }
@@ -381,29 +402,6 @@ class Patron {
                 this._size.isPercentage = true;
             }
             this._size.value = parseFloat(size);
-        }
-    }
-    ;
-    set trackingElement(element) {
-        var _a;
-        if (Boolean(element)) {
-            const throttle = (f, delay) => {
-                let timer = 0;
-                return (...args) => {
-                    clearTimeout(timer);
-                    timer = setTimeout(() => f.apply(this, args), delay);
-                };
-            };
-            this._track.element = element;
-            this._track.resizeObserver = new ResizeObserver(throttle(() => {
-                this.createPatron(element);
-            }, 50));
-            this._track.resizeObserver.observe(element);
-        }
-        else if (this._track.element) {
-            (_a = this._track.resizeObserver) === null || _a === void 0 ? void 0 : _a.disconnect();
-            this._track.resizeObserver = null;
-            this._track.element = null;
         }
     }
     ;

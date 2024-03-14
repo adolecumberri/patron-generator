@@ -14,7 +14,7 @@ let p = new Patron({
     isReusingLastPatron: false,
     customLineEnd: theFunction,
     size: "XS",
-    gap: 3,
+    gap: 1,
     color: "#f0a0a0",
 });
 let intervalId = setInterval(() => {
