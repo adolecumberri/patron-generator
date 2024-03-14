@@ -54,6 +54,7 @@ class Patron {
         zeroProb: 0,
         oneProb: 0,
         numberOfDots: 0,
+        numberOfLines: 0,
         directionReference: "offsetHeight" as "offsetHeight" | "offsetWidth",
         sizeReference: "offsetWidth" as "offsetHeight" | "offsetWidth",
         dotSize: 0,
@@ -108,7 +109,7 @@ class Patron {
         let svgLines = "";
 
         //how many point will a line have
-        this.stats.numberOfDots =   this.round(container[this.stats.directionReference] / this.size, 1);
+        this.stats.numberOfDots =  this.round(container[this.stats.directionReference] / this.size, 1);
         this.stats.dotSize = this._size.isPercentage ? this.round(container[this.stats.directionReference] * this.size) : this.size;
         this.stats.lineGap = this.round(this.stats.dotSize * this.gap);
        
@@ -130,7 +131,8 @@ class Patron {
 
         this.nextLineY = this.round(this.stats.dotSize / 2) + marginGap;
         overFlowX = false;
-        for (let i = 0; maxPatronSize > currentPatronSize  && !overFlowX && !(i === this.maxNumberOfLines) ; i++) {
+        let i = 0;
+        for (; maxPatronSize > currentPatronSize  && !overFlowX && !(i === this.maxNumberOfLines) ; i++) {
            
             
 
@@ -176,7 +178,7 @@ class Patron {
                 );
             } else if (this._direction === "LEFT") {
                 svgLines += this.transformBinaryLineeToSVG(
-                    0,
+                    container[this.stats.directionReference],
                     this.nextLineY,
                     lineSize,
                     this.nextLineY
@@ -193,7 +195,7 @@ class Patron {
             }
         }
 
-
+        this.stats.numberOfLines = i;
         this._isReusingLastPatron.isCreatingPatron = false; //Stop creating patron. (if it´s on true it resets.)
 
         let finalSVG = `<svg
@@ -379,6 +381,7 @@ class Patron {
         return this._patronType;
     };
 
+   // @ts-ignore
     get size(): number {
         if(this._size.isPercentage) {
             return this.round(this._size.value / 100);
@@ -459,7 +462,6 @@ class Patron {
     
             this._size.value= parseFloat(size);
         }   
-
     };
 
     set trackingElement(element: HTMLElement | null) {
@@ -488,87 +490,3 @@ class Patron {
     };
 
 }
-
-let form = document.getElementById("form") as HTMLFormElement;
-let containerToDisplay = document.getElementById("container-to-display");
-let helperX = document.getElementById("helper-x");
-let helperY = document.getElementById("helper-y");
-
-let theIntervar = 1;
-let theFunction: lineEndCalcFunction = (arg) => 0.10 * arg.referenceSize * Math.sin((arg.i + theIntervar)/ 6) + (arg.referenceSize / (9.5));
-
-let p = new Patron({
-    density: "HIGH",
-    direction: "BOTTOM",
-    patronType: "butt",
-    isReusingLastPatron: false,
-    // customLineEnd: theFunction,
-    size: "XS",
-    gap: 3,
-    color: "#f0a0a0",
-
-});
-
-
-
-let intervalId = setInterval(  () => {
-    theIntervar++;
-    // p.customLineEnd = (arg: any) => 0.10 * arg.referenceSize * Math.sin((arg.i + theIntervar)/ 6) + (arg.referenceSize / ((arg.i%5 * 0.2) +(2.5))) 
-    p.createPatron(containerToDisplay as HTMLElement);
-    
-    // if(theIntervar === 100) clearInterval(intervalId);
-    
-}, 150);
-
-
-
-
-
-form.addEventListener("change", (event) => {
-    const {value, checked, name} = (event.target as any);
-
-    const DICCTIONARY = {
-        density: () => (p.density = value),
-        direction: () => (p.direction = value),
-        patronType: () => (p.patronType = value),
-        size: () => (p.size = value),
-        range: () => {},
-        save: () => p.isReusingLastPatron = checked,
-    } as const;
-
-    DICCTIONARY[name as keyof typeof DICCTIONARY]();
-
-    p.createPatron(containerToDisplay as HTMLElement);
-    // p.displayInfoInConsole();
-});
-
-function setUp() {
-    document.getElementById(p.density)!.setAttribute("checked", "true");
-    document
-        .getElementById(p.direction)!
-        .setAttribute("checked", "true");
-    document
-        .getElementById(p.patronType)!
-        .setAttribute("checked", "true");
-    document.getElementById("L")!.setAttribute("checked", "true");
-
-    p.createPatron(containerToDisplay as HTMLElement);
-    p.displayInfoInConsole();
-    helperX!.innerText = containerToDisplay!.offsetWidth.toString();
-    helperX!.style.width = containerToDisplay?.offsetWidth + "px";
-    helperY!.innerText = containerToDisplay!.offsetHeight.toString();
-    helperY!.style.height = containerToDisplay?.offsetHeight + "px";
-}
-
-
-// [10,100,1000,10000].forEach( (n) => {
-//     console.time("n = " + n);
-//     for (let i = 0; i < n; i++) {
-//         p.createPatron(containerToDisplay as HTMLElement);
-//     }
-//     console.timeEnd("n = " + n);
-// });
-
-
-
-setUp();
