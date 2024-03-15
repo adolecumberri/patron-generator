@@ -158,17 +158,17 @@ class Patron {
             finalSVG += svgLines;
             //closing svg
             finalSVG += "</svg>";
-            if (!this.isBackgroundImage) {
+            if (this.isBackgroundImage) {
+                let encoded = window.btoa(finalSVG);
+                container.style.backgroundImage = `url('data:image/svg+xml;base64,${encoded}')`;
+            }
+            else {
                 //get children with class patron-svg inside container
                 let svg = container.querySelector(".patron-svg");
                 //remove every svg child
                 if (svg)
                     svg.remove();
                 container.innerHTML = finalSVG;
-            }
-            else {
-                let encoded = window.btoa(finalSVG);
-                container.style.backgroundImage = `url('data:image/svg+xml;base64,${encoded}')`;
             }
         };
         this.createSVGPatronWithBorder = () => {

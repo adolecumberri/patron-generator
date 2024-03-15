@@ -34,7 +34,7 @@
 |-----------|-------------|
 | `color` | color as string |
 | `customLineEnd` | this function stablish a number that represents were each line ends (in px) |
-| `density` | percentage of pattern painted. "VERY_LOW"=35%. "LOW"=50%, "MEDIUM"=65%, "HIGH"=85%, o "VERY_HIGH"=95% |
+| `density` | percentage of pattern painted. "VERY_LOW"=15%. "LOW"=30%, "MEDIUM"=55%, "HIGH"=75%, o "VERY_HIGH"=95% |
 | `direction` | Were does the pattern points at. |
 | `gap` | size between lines, using the line size as reference |
 | `isReusingLastPattern` | this boolean fixs the pattern value to be reused. Density don´t change the pattern if is reusing the last pattern |
@@ -89,23 +89,16 @@ setInterval(  () => {
 # Stress test
 
 
-| Prueba v1 | Prueba v2 |
-|:---|:---|
+| | Prueba v1 | Prueba v2 |
+|:---|:---|:---|
 | **n** | **Tiempo (ms)** | **Tiempo (ms)** |
-| 10 | 72.498046875 | 10 | 34.51611328125  |
-| 100 | 100 |
-| 1000 | 1000 |
-| 10000 | 10000 |
-
- |
-| 515.968017578125 | 213.760986328125 |
-| 4800.697021484375 | 2014.239990234375 |
-| 71669.91796875 | 20620.1259765625 |
-| **Configuración** | **Configuración** |
-| `density`: "MEDIUM" | `density`: "MEDIUM" |
-| `direction`: "TOP" | `direction`: "RIGHT" |
-| `patronType`: "butt" | `patronType`: "butt" |
-| `isReusingLastPatron`: false | `isReusingLastPatron`: false |
-| `size`: "XS" | `size`: "XS" |
-| `customLineEnd`: theFunction | `customLineEnd`: theFunction |
-| `gap`: -1 | `gap`: -1 |
+| 10 | 72.498046875 | 34.51611328125  |
+| 100 | 515.968017578125 | 213.760986328125 |
+| 1000 | 4800.697021484375 | 2014.239990234375 |
+| 10000 | 71669.91796875 | 20620.1259765625 |
+| **Configuración** | | |
+| `density` | "MEDIUM" | "MEDIUM" |
+| `direction` | "TOP" | "RIGHT" |
+| `patronType` |"butt" | "butt" |
+| `isReusingLastPatron` | false | false |
+| `size` | "XS" | "XS" |
