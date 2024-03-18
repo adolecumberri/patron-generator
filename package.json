@@ -1,0 +1,30 @@
+{
+  "name": "dash-array-pattern-generator",
+  "version": "1.0.2",
+  "description": "Pattern generator based on dash-array (svg)",
+  "main": "null",
+  "files": [
+    "./"
+  ],
+  "directories": {
+    "example": "example"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/adolecumberri/patron-generator.git"
+  },
+  "keywords": [
+    "SVG",
+    "dash-array",
+    "javascript"
+  ],
+  "author": "Adolfo Reyes",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/adolecumberri/patron-generator/issues"
+  },
+  "homepage": "https://github.com/adolecumberri/patron-generator#readme"
+}

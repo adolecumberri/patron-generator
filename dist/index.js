@@ -2,10 +2,10 @@
 class Patron {
     constructor(config) {
         this.DENSITY_VALUES = {
-            VERY_LOW: 35,
-            LOW: 50,
-            MEDIUM: 65,
-            HIGH: 85,
+            VERY_LOW: 15,
+            LOW: 30,
+            MEDIUM: 55,
+            HIGH: 75,
             VERY_HIGH: 95,
         }; // this is a % that represents the probability of a 1 in the array (a dot)
         this.SIZE_VALUES = {
@@ -51,6 +51,7 @@ class Patron {
         this.strokeDasharray = [];
         this._track = [];
         this._isBackgroundImage = false;
+        this._uid = 0;
         this.createLine = (i) => {
             this.currentBinaryLine = [];
             for (let i = 0; i < this.stats.numberOfDots; i++) {
@@ -146,7 +147,7 @@ class Patron {
             this.stats.numberOfLines = i;
             this._isReusingLastPattern.isCreatingPatron = false; //Stop creating patron. (if it´s on true it resets.)
             let finalSVG = `<svg
-            className="patron-svg"
+            className="patron-svg-${this._uid}"
             version="1.1" 
             id="Layer_1" 
             xmlns="http://www.w3.org/2000/svg" 
@@ -158,17 +159,18 @@ class Patron {
             finalSVG += svgLines;
             //closing svg
             finalSVG += "</svg>";
-            if (this.isBackgroundImage) {
-                let encoded = window.btoa(finalSVG);
-                container.style.backgroundImage = `url('data:image/svg+xml;base64,${encoded}')`;
-            }
-            else {
+            if (!this.isBackgroundImage) {
                 //get children with class patron-svg inside container
                 let svg = container.querySelector(".patron-svg");
                 //remove every svg child
                 if (svg)
                     svg.remove();
-                container.innerHTML = finalSVG;
+                // parse finalSVG as a DOM element and append it to the container  
+                container.appendChild(finalSVG);
+            }
+            else {
+                let encoded = window.btoa(finalSVG);
+                container.style.backgroundImage = `url('data:image/svg+xml;base64,${encoded}')`;
             }
         };
         this.createSVGPatronWithBorder = () => {
@@ -269,6 +271,7 @@ class Patron {
             return newSvgLine;
         };
         Object.assign(this, config);
+        this._uid = Math.round(Math.random() * 1000);
     }
     ;
     addTrackingElement(element) {
