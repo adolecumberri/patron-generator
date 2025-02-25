@@ -1,10 +1,10 @@
 {
   "name": "dash-array-pattern-generator",
-  "version": "1.0.2",
+  "version": "1.0.4",
   "description": "Pattern generator based on dash-array (svg)",
   "main": "null",
-  "files": [
-    "./"
+  "file": [
+    "index.js"
   ],
   "directories": {
     "example": "example"

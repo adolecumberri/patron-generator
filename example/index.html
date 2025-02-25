@@ -54,7 +54,7 @@
 
     line {
         background-color: #4d0101;
-        box-sizing: border-box; 
+        box-sizing: border-box;
         /* stroke: #f8a100;  */
         /* stroke-dasharray: 5 10 15;  */
     }
@@ -103,10 +103,11 @@
 
     #form {
         font-size: 12px;
-        position:absolute;
-        top:50%;
-        left:0;
+        position: absolute;
+        top: 50%;
+        left: 0;
         margin: 24px;
+
         section {
             display: flex;
             justify-content: center;
@@ -115,22 +116,26 @@
             flex-wrap: wrap;
             gap: 4px;
             width: 80%;
+
             label:first-child {
                 flex-basis: 100%;
                 border-bottom: 2px solid white;
             }
-            & > label:not(:first-child, :nth-child(2)) {
+
+            &>label:not(:first-child, :nth-child(2)) {
                 border-left: 2px solid white;
                 margin-left: 4px;
                 padding-left: 8px
             }
-            & > input[type="text"], & > input[type="button"] {
+
+            &>input[type="text"],
+            &>input[type="button"] {
                 color: black;
             }
         }
     }
 
-    #helper-container{
+    #helper-container {
         width: 100px;
         height: 100px;
     }
@@ -151,14 +156,14 @@
         <div id="container-to-display">
             <div>Hola</div>
         </div>
-    
+
     </div>
     <form id="form">
-    
+
         <section>
             <label>Saved patron</label>
             <label for="save">Save</label>
-            <input type="checkbox" id="save" name="save" >
+            <input type="checkbox" id="save" name="save">
             <!-- <input type="button" value="Reuse" id="save-btn"> -->
         </section>
         <section>
@@ -180,14 +185,14 @@
             <input type="radio" value="HORIZONTAL" name="direction" id="HORIZONTAL">
             <label for="VERTICAL">Vertical</label>
             <input type="radio" value="VERTICAL" name="direction" id="VERTICAL"> -->
-                <label for="TOP">Top</label>
-                <input type="radio" value="TOP" name="direction" id="TOP">
-                <label for="BOTTOM">Bottom</label>
-                <input type="radio" value="BOTTOM" name="direction" id="BOTTOM">
-                <label for="RIGHT">Right</label>
-                <input type="radio" value="RIGHT" name="direction" id="RIGHT">
-                <label for="LEFT">Left</label>
-                <input type="radio" value="LEFT" name="direction" id="LEFT">
+            <label for="TOP">Top</label>
+            <input type="radio" value="TOP" name="direction" id="TOP">
+            <label for="BOTTOM">Bottom</label>
+            <input type="radio" value="BOTTOM" name="direction" id="BOTTOM">
+            <label for="RIGHT">Right</label>
+            <input type="radio" value="RIGHT" name="direction" id="RIGHT">
+            <label for="LEFT">Left</label>
+            <input type="radio" value="LEFT" name="direction" id="LEFT">
         </section>
         <section>
             <label for="patronType">Patron type</label>

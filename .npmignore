@@ -1,0 +1,5 @@
+# Ignore everything
+*
+
+# Include index.js
+!index.js

@@ -237,6 +237,7 @@ class Patron {
             //remove every svg child
             if(svg) svg.remove();
             // parse finalSVG as a DOM element and append it to the container  
+            console.log(finalSVG, container)
             container.appendChild(finalSVG as unknown as Node);
         } else {
             let encoded = window.btoa(finalSVG);

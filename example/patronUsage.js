@@ -17,10 +17,16 @@ let p = new Patron({
     gap: 1,
     color: "#f0a0a0",
 });
+console.log("containerToDisplay", containerToDisplay)
 let intervalId = setInterval(() => {
     theIntervar++;
     // p.customLineEnd = (arg: any) => 0.10 * arg.referenceSize * Math.sin((arg.i + theIntervar)/ 6) + (arg.referenceSize / ((arg.i%5 * 0.2) +(2.5))) 
-    p.createPatron(containerToDisplay);
+    try {
+        p.createPatron(containerToDisplay);
+    } catch {
+        console.log("Error, lol")
+        clearInterval(intervalId);
+    }
     // if(theIntervar === 100) clearInterval(intervalId);
 }, 150);
 form.addEventListener("change", (event) => {
