@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Patron Generator — Interactive SVG Dash-Array Lab &amp; Math Verifier</title>
+  <meta name="description" content="Interactive playground and mathematical geometry inspector for the dash-array-pattern-generator (Patron) SVG library." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23181715'/%3E%3Cline x1='6' y1='10' x2='26' y2='10' stroke='%23f8a100' stroke-width='4' stroke-dasharray='8 6 4 10' stroke-linecap='round'/%3E%3Cline x1='6' y1='18' x2='22' y2='18' stroke='%23d95d24' stroke-width='4' stroke-dasharray='0 8 8 10' stroke-linecap='round'/%3E%3Cline x1='6' y1='25' x2='16' y2='25' stroke='%23f8a100' stroke-width='4' stroke-dasharray='4 12' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="page-shell">
+    <header class="site-header">
+      <div class="brand-block">
+        <h1>Patron Generator — Math &amp; Geometry Lab</h1>
+        <p class="brand-subtitle">
+          Interactive SVG <code>stroke-dasharray</code> pattern verifier. Inspect direction symmetry, cap-length math, percentage sizing, and centering formulas live.
+        </p>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="btn btn-primary" id="btn-regenerate">Regenerate Pattern</button>
+        <button type="button" class="btn" id="btn-animate">Animate Wave</button>
+        <a class="btn" href="https://github.com/adolecumberri/patron-generator" target="_blank" rel="noopener noreferrer">GitHub Repo</a>
+      </div>
+    </header>
+
+    <main>
+      <section class="workbench" aria-label="Pattern Generator Workbench">
+        <div class="stage-column">
+          <!-- Interactive Stage -->
+          <div class="panel stage-card">
+            <div class="stage-toolbar">
+              <div class="toolbar-group">
+                <label class="toolbar-label" for="canvas-size-select">Container</label>
+                <select id="canvas-size-select" class="select-compact">
+                  <option value="640x320" selected>640 × 320 px (2:1)</option>
+                  <option value="420x420">420 × 420 px (1:1)</option>
+                  <option value="640x180">640 × 180 px (Wide)</option>
+                  <option value="280x380">280 × 380 px (Tall)</option>
+                  <option value="500x90">500 × 90 px (Exact Fit)</option>
+                </select>
+              </div>
+              <div class="toolbar-group">
+                <button type="button" class="btn btn-sm" id="btn-guides">Geometry Guides</button>
+                <button type="button" class="btn btn-sm" id="btn-canvas-theme">Light Canvas</button>
+              </div>
+            </div>
+
+            <div class="stage-viewport" id="stage-viewport">
+              <div class="canvas-frame">
+                <span class="dim-badge dim-badge-x" id="badge-width">640 px</span>
+                <span class="dim-badge dim-badge-y" id="badge-height">320 px</span>
+                <span class="dim-badge dim-badge-dir" id="badge-direction">RIGHT →</span>
+                <div id="pattern-container" style="width: 640px; height: 320px;">
+                  <svg id="geometry-overlay" xmlns="http://www.w3.org/2000/svg"></svg>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Live Math Readout -->
+          <div class="panel metrics-panel">
+            <div class="panel-header-row">
+              <span class="section-kicker">Live Computed Geometry</span>
+              <span class="formula-pill" id="centering-equation">total + 2 × margin = maxPatronSize</span>
+            </div>
+
+            <div class="metrics-grid">
+              <div class="metric-cell">
+                <div class="metric-label">dotSize</div>
+                <div class="metric-value" id="stat-dot-size">—</div>
+                <div class="metric-sub" id="stat-size-mode">preset</div>
+              </div>
+              <div class="metric-cell">
+                <div class="metric-label">lineGap / pitch</div>
+                <div class="metric-value" id="stat-line-gap">—</div>
+                <div class="metric-sub" id="stat-pitch">pitch: —</div>
+              </div>
+              <div class="metric-cell">
+                <div class="metric-label">lines × dots</div>
+                <div class="metric-value" id="stat-lines-dots">—</div>
+                <div class="metric-sub" id="stat-refs">axis refs</div>
+              </div>
+              <div class="metric-cell">
+                <div class="metric-label">marginGap</div>
+                <div class="metric-value" id="stat-margin-gap">—</div>
+                <div class="metric-sub" id="stat-total-span">span: —</div>
+              </div>
+            </div>
+
+            <div class="line-inspector">
+              <div class="panel-header-row" style="margin-bottom: 0;">
+                <span class="section-kicker">Line 0 SVG Output</span>
+                <span class="formula-pill" id="stat-render-mode">Inline &lt;svg&gt;</span>
+              </div>
+              <pre class="code-readout" id="line0-code">Waiting for render…</pre>
+            </div>
+          </div>
+        </div>
+
+        <!-- Controls Panel -->
+        <aside class="panel controls-panel" aria-label="Pattern Parameters">
+          <div class="control-group">
+            <div class="control-label-row">
+              <span class="control-label">Direction</span>
+              <span class="control-val" id="val-direction">LEFT</span>
+            </div>
+            <div class="seg-grid seg-4" id="ctrl-direction">
+              <button type="button" class="seg-btn" data-val="RIGHT">RIGHT →</button>
+              <button type="button" class="seg-btn active" data-val="LEFT">← LEFT</button>
+              <button type="button" class="seg-btn" data-val="BOTTOM">↓ BOT</button>
+              <button type="button" class="seg-btn" data-val="TOP">↑ TOP</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label-row">
+              <span class="control-label">Pattern Type (linecap)</span>
+              <span class="control-val" id="val-pattern-type">round</span>
+            </div>
+            <div class="seg-grid seg-3" id="ctrl-pattern-type">
+              <button type="button" class="seg-btn active" data-val="round">round</button>
+              <button type="button" class="seg-btn" data-val="square">square</button>
+              <button type="button" class="seg-btn" data-val="butt">butt</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label-row">
+              <span class="control-label">Density</span>
+              <span class="control-val" id="val-density">HIGH (75%)</span>
+            </div>
+            <div class="seg-grid seg-5" id="ctrl-density">
+              <button type="button" class="seg-btn" data-val="VERY_LOW">15%</button>
+              <button type="button" class="seg-btn" data-val="LOW">30%</button>
+              <button type="button" class="seg-btn" data-val="MEDIUM">55%</button>
+              <button type="button" class="seg-btn active" data-val="HIGH">75%</button>
+              <button type="button" class="seg-btn" data-val="VERY_HIGH">95%</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label-row">
+              <span class="control-label">Size Mode</span>
+              <span class="control-val" id="val-size">S (4%)</span>
+            </div>
+            <div class="seg-grid seg-3" id="ctrl-size-mode">
+              <button type="button" class="seg-btn active" data-val="preset">Preset</button>
+              <button type="button" class="seg-btn" data-val="px">Fixed px</button>
+              <button type="button" class="seg-btn" data-val="pct">Custom %</button>
+            </div>
+            <div class="seg-grid seg-6" id="ctrl-size-presets">
+              <button type="button" class="seg-btn" data-val="XS">XS</button>
+              <button type="button" class="seg-btn active" data-val="S">S</button>
+              <button type="button" class="seg-btn" data-val="M">M</button>
+              <button type="button" class="seg-btn" data-val="L">L</button>
+              <button type="button" class="seg-btn" data-val="XL">XL</button>
+              <button type="button" class="seg-btn" data-val="XXL">XXL</button>
+            </div>
+            <div id="ctrl-size-px-wrap" class="hidden">
+              <input type="range" id="input-size-px" min="2" max="40" step="1" value="10" aria-label="Dot size in pixels" />
+            </div>
+            <div id="ctrl-size-pct-wrap" class="hidden">
+              <input type="range" id="input-size-pct" min="1" max="20" step="0.5" value="4" aria-label="Dot size in percentage" />
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label-row">
+              <label class="control-label" for="input-gap">Gap Multiplier</label>
+              <span class="control-val" id="val-gap">1.0×</span>
+            </div>
+            <input type="range" id="input-gap" min="0" max="3" step="0.25" value="1" />
+          </div>
+
+          <div class="control-group">
+            <div class="control-label-row">
+              <label class="control-label" for="input-max-lines">Max Lines</label>
+              <span class="control-val" id="val-max-lines">Auto</span>
+            </div>
+            <input type="range" id="input-max-lines" min="0" max="30" step="1" value="0" />
+          </div>
+
+          <div class="control-group">
+            <div class="control-label-row">
+              <label class="control-label" for="select-line-end">customLineEnd</label>
+            </div>
+            <select id="select-line-end" class="select-full">
+              <option value="full">Full Container Span</option>
+              <option value="diagonal" selected>Diagonal Ramp (1 − i / N)</option>
+              <option value="wave">Sine Wave (Animated)</option>
+              <option value="arch">Symmetric Arch (Bell)</option>
+              <option value="steps">Stepped Equalizer</option>
+            </select>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label-row">
+              <label class="control-label" for="input-color">Stroke Color</label>
+              <span class="control-val" id="val-color">#f8a100</span>
+            </div>
+            <div class="color-row">
+              <input type="color" id="input-color" value="#f8a100" />
+              <div class="swatch-row" id="ctrl-swatches">
+                <button type="button" class="swatch active" data-color="#f8a100" style="background:#f8a100;" aria-label="Amber"></button>
+                <button type="button" class="swatch" data-color="#d95d24" style="background:#d95d24;" aria-label="Terracotta"></button>
+                <button type="button" class="swatch" data-color="#2ea89c" style="background:#2ea89c;" aria-label="Teal"></button>
+                <button type="button" class="swatch" data-color="#f0a0a0" style="background:#f0a0a0;" aria-label="Coral Pink"></button>
+                <button type="button" class="swatch" data-color="#f5f3ee" style="background:#f5f3ee; box-shadow: inset 0 0 0 1px #ccc;" aria-label="Chalk"></button>
+                <button type="button" class="swatch" data-color="#181715" style="background:#181715;" aria-label="Ink"></button>
+              </div>
+            </div>
+          </div>
+
+          <div class="toggle-list">
+            <label class="toggle-row">
+              <span>Freeze pattern (<code>isReusingLastPattern</code>)</span>
+              <input type="checkbox" id="toggle-reuse" />
+            </label>
+            <label class="toggle-row">
+              <span>CSS Background mode (<code>isBackgroundImage</code>)</span>
+              <input type="checkbox" id="toggle-bg-mode" />
+            </label>
+          </div>
+        </aside>
+      </section>
+
+      <!-- 4-Direction Symmetry Strip -->
+      <section class="section-block" aria-label="Four-Direction Symmetry Check">
+        <div class="section-heading">
+          <h2>4-Direction Symmetry Check</h2>
+          <p>Live simultaneous render of all four directions sharing the same pattern type, color, and <code>customLineEnd</code> curve.</p>
+        </div>
+        <div class="symmetry-grid">
+          <div class="panel symmetry-card">
+            <div class="symmetry-head"><span>RIGHT →</span><span>anchor: x = 0</span></div>
+            <div class="symmetry-canvas"><div class="symmetry-box" id="sym-RIGHT"></div></div>
+          </div>
+          <div class="panel symmetry-card">
+            <div class="symmetry-head"><span>← LEFT</span><span>anchor: x = W</span></div>
+            <div class="symmetry-canvas"><div class="symmetry-box" id="sym-LEFT"></div></div>
+          </div>
+          <div class="panel symmetry-card">
+            <div class="symmetry-head"><span>↓ BOTTOM</span><span>anchor: y = 0</span></div>
+            <div class="symmetry-canvas"><div class="symmetry-box" id="sym-BOTTOM"></div></div>
+          </div>
+          <div class="panel symmetry-card">
+            <div class="symmetry-head"><span>↑ TOP</span><span>anchor: y = H</span></div>
+            <div class="symmetry-canvas"><div class="symmetry-box" id="sym-TOP"></div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Mathematical Bugs Fixed -->
+      <section class="section-block" aria-label="Mathematical Fixes Summary">
+        <div class="section-heading">
+          <h2>Mathematical Issues Found &amp; Fixed</h2>
+          <p>Click any test preset to load the exact scenario into the workbench above and inspect the live numbers.</p>
+        </div>
+        <div class="fixes-grid">
+          <article class="panel fix-card">
+            <div>
+              <h3>1. LEFT Zero-Length Lines &amp; Inverted TOP Anchor</h3>
+              <p>
+                <code>createLineEnd</code> defaulted to <code>referenceSize</code> for <code>LEFT</code>, producing <code>x1 = W, x2 = W</code> (length 0). Meanwhile <code>TOP</code> drew from <code>lineSize → H</code>, starting the dasharray at the floating tip and inverting custom lengths.
+              </p>
+              <div class="fix-formula">LEFT: x1 = W − inset, x2 = W − end · TOP: y1 = H − inset, y2 = H − end</div>
+            </div>
+            <div class="fix-footer">
+              <button type="button" class="btn btn-sm" data-preset="left-diagonal">Load LEFT + Diagonal</button>
+            </div>
+          </article>
+
+          <article class="panel fix-card">
+            <div>
+              <h3>2. Percentage Rounding to Zero &amp; Dot Count Blowup</h3>
+              <p>
+                <code>get size()</code> rounded <code>value / 100</code> to 1 decimal place, collapsing <code>XS (3%)</code> and <code>S (4%)</code> to <code>0</code> (triggering an infinite loop). <code>numberOfDots</code> also divided by the decimal fraction instead of pixel <code>dotSize</code>.
+              </p>
+              <div class="fix-formula">dotSize = max(1, min(W, H) × pct) · numberOfDots = ceil(ref / dotSize)</div>
+            </div>
+            <div class="fix-footer">
+              <button type="button" class="btn btn-sm" data-preset="xs-percent">Load XS (3%) Preset</button>
+            </div>
+          </article>
+
+          <article class="panel fix-card">
+            <div>
+              <h3>3. Round &amp; Square Stroke-Linecap Grid Alignment</h3>
+              <p>
+                Each SVG dash with <code>round</code> or <code>square</code> caps extends <code>d/2</code> past both ends. Shifting the line start inward by <code>firstOne·d + d/2</code> removes edge clipping, allows leading zeros, and keeps exact cell pitch across all three linecaps.
+              </p>
+              <div class="fix-formula">dash(k) = (k − 1)·d · gap(m) = (m + 1)·d · sum = (k + m)·d</div>
+            </div>
+            <div class="fix-footer">
+              <button type="button" class="btn btn-sm" data-preset="round-caps">Load Round Cap Grid</button>
+            </div>
+          </article>
+
+          <article class="panel fix-card">
+            <div>
+              <h3>4. Closed-Form Centering &amp; First-Render Line Count</h3>
+              <p>
+                Replaced the <code>while</code> overflow loop (which rejected exact fits with <code>&gt;=</code>, ignored <code>maxNumberOfLines</code>, and set <code>stats.numberOfLines</code> after <code>customLineEnd</code> already ran) with exact O(1) centering math.
+              </p>
+              <div class="fix-formula">N = floor((S − d) / (d + g)) + 1 · margin = (S − (d + (N − 1)(d + g))) / 2</div>
+            </div>
+            <div class="fix-footer">
+              <button type="button" class="btn btn-sm" data-preset="exact-fit">Load 500×90 Exact Fit</button>
+            </div>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <span>dash-array-pattern-generator · Patron class</span>
+      <span>Built from <code>patron.ts</code> &amp; <code>index.js</code> · <a href="https://github.com/adolecumberri/patron-generator" target="_blank" rel="noopener noreferrer">Source on GitHub</a></span>
+    </footer>
+  </div>
+
+  <script src="./patron.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
