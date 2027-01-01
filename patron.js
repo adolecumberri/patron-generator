@@ -42,6 +42,7 @@ class Patron {
             oneProb: 55,
             numberOfDots: 0,
             numberOfLines: 0,
+            maxFittingLines: 0,
             directionReference: "offsetWidth",
             sizeReference: "offsetHeight",
             dotSize: 0,
@@ -201,6 +202,7 @@ class Patron {
             const numberOfLines = this._maxNumberOfLines !== undefined
                 ? Math.min(maxFittingLines, Math.max(0, this._maxNumberOfLines))
                 : maxFittingLines;
+            this.stats.maxFittingLines = maxFittingLines;
             this.stats.numberOfLines = numberOfLines;
             const totalPatronSize = numberOfLines > 0
                 ? this.round(this.stats.dotSize + (numberOfLines - 1) * pitch, 100)

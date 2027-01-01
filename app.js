@@ -283,15 +283,28 @@
       if (state.sizeMode === "px" && state.sizePx > 14) {
         inst.size = "8px";
       }
-      inst.maxNumberOfLines = undefined;
       inst.createPatron(box);
     }
+  }
+
+  function syncMaxLinesControl(stats) {
+    const maxFit = Math.max(1, stats.maxFittingLines || 1);
+    inputMaxLines.max = String(maxFit);
+    if (state.maxNumberOfLines > maxFit) {
+      state.maxNumberOfLines = maxFit;
+    }
+    inputMaxLines.value = String(state.maxNumberOfLines);
+    valMaxLines.textContent =
+      state.maxNumberOfLines === 0
+        ? `Auto (${stats.maxFittingLines})`
+        : `${stats.numberOfLines} / ${stats.maxFittingLines}`;
   }
 
   function renderAll() {
     applyConfigToInstance(patron);
     patron.createPatron(container);
     const stats = patron.getStats();
+    syncMaxLinesControl(stats);
     renderGuides(stats);
     updateMetrics(stats);
     renderSymmetryStrip();
